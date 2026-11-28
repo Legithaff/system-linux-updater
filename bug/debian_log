@@ -1,0 +1,20 @@
+#package: gtk4 / webkitgtk-6.0 (wails v3)
+- date: 2026-11-28 | app_version: 1.0.0
+- Building system-linux-updater with Wails v3 fails on Debian 12 (Bookworm) because pkg-config reports GTK 4.8.3, whereas Wails v3.1.0 requires GTK 4.10+ (missing GtkFileDialog and gtk_css_provider_load_from_string in C preamble).
+---
+
+#package: golang
+- date: 2026-11-28 | app_version: 1.0.0
+- Default Go version in Debian repositories can be older than required by go.mod (1.27.4) or Wails v3 (>= 1.26.0), causing go build / go.mod parsing errors during source builds.
+---
+
+#package: cmd/verify
+- date: 2026-11-28 | app_version: 1.0.0
+- Building ./cmd/verify fails with directory not found when the cmd/verify package is absent from the repository layout.
+---
+
+#package: pkexec / polkit
+- date: 2026-11-28 | app_version: 1.0.0
+- Running privileged action (pacman -Sy) fails on Ubuntu 24.04 container with: exec: "pkexec": executable file not found in $PATH.
+---
+

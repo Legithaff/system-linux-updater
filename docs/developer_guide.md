@@ -58,10 +58,3 @@ Runs verification first, lists changed files from `git status --porcelain`, prom
 ```bash
 ./devbug --pull
 ```
-
-### End-User Update Check (`--update`)
-Checks the latest published GitHub Release for `eThaffu/system-linux-updater`, downloads the release asset to a temporary `/tmp` directory, verifies its SHA-256 hash, installs it to `/usr/local/bin/system-linux-updater`, and cleans up `/tmp`:
-
-```bash
-./devbug --update
-```

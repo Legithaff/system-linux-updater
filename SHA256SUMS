@@ -1,3 +1,4 @@
+ee526f5392b9137b3b08ffda8c53b20fe59a411bbee9a9347e96ef54f977959e  bug/bug_loader.sh
 9e5c48399c6884fa5afce6bb6b7c4aafdcd2aa40ae07c5ab875fa8cb499ae6d2  cmd/devctl/main.go
 f381285c506c2416021f1c5250ab6cfaae7ae6aa2df834b18ace45a51d47570c  cmd/verify/main.go
 4105e1b92fa2ba5f3eb5171213eb396efbc08778ec9e8ed3fcc4f38b77df5087  examples/distro.example.json

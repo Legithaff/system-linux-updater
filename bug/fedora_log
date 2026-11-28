@@ -1,0 +1,5 @@
+#package: pacman / pkexec
+- date: 2026-11-28 | app_version: 1.0.0
+- Running privileged action on Fedora container fails with: pacman -Sy failed: exit status 127 (missing pacman/pkexec in environment).
+---
+

@@ -1,0 +1,5 @@
+#package: zypper
+- date: 2026-11-28 | app_version: 1.0.0
+- zypper command is missing in the openSUSE container environment during system update/check.
+---
+
