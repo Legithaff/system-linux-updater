@@ -11,11 +11,11 @@ import (
 type DistroProfile struct {
 	DistroID       string `json:"distroId"`
 	Family         string `json:"family"`         // "arch", "debian", "fedora", "suse", "unknown"
-	PrettyName     string `json:"prettyName"`     // np. "Arch Linux", "Debian GNU/Linux", "Fedora Linux"
+	PrettyName     string `json:"prettyName"`     // "Arch Linux", "Debian GNU/Linux", "Fedora Linux"
 	PkgManager     string `json:"pkgManager"`     // "pacman", "apt", "dnf", "zypper", ""
-	AURHelper      string `json:"aurHelper"`      // np. "yay", "paru", ""
+	AURHelper      string `json:"aurHelper"`      // "yay", "paru", ""
 	HasFlatpak     bool   `json:"hasFlatpak"`
-	PackageWebBase string `json:"packageWebBase"` // np. "https://archlinux.org/packages"
+	PackageWebBase string `json:"packageWebBase"` // "https://archlinux.org/packages"
 	SupportsMultib bool   `json:"supportsMultilib"`
 	SupportsMirror bool   `json:"supportsMirrors"`
 }

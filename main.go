@@ -48,7 +48,8 @@ func (a *App) emitLog(line string) {
 	}
 	if a.logger != nil {
 		trimmed := strings.TrimSpace(line)
-		if strings.Contains(strings.ToLower(trimmed), "błąd") || strings.Contains(strings.ToLower(trimmed), "error") {
+		lower := strings.ToLower(trimmed)
+		if strings.Contains(lower, "error") || strings.Contains(lower, "fail") || strings.Contains(lower, "błąd") {
 			a.logger.WriteEvent("ERROR", trimmed)
 		} else if strings.HasPrefix(trimmed, "===") || strings.HasPrefix(trimmed, "✓") || strings.HasPrefix(trimmed, "🔐") {
 			a.logger.WriteEvent("INFO", trimmed)
@@ -100,7 +101,7 @@ func (a *App) SetTheme(theme string) error {
 	switch theme {
 		case "dark", "dim", "light":
 		default:
-			return fmt.Errorf("nieobsługiwany motyw: %s", theme)
+			return fmt.Errorf("unsupported theme: %s", theme)
 	}
 
 	a.mu.Lock()
@@ -109,7 +110,7 @@ func (a *App) SetTheme(theme string) error {
 	a.mu.Unlock()
 
 	if a.logger != nil {
-		a.logger.WriteEvent("INFO", "Zmieniono motyw interfejsu na: "+theme)
+		a.logger.WriteEvent("INFO", "Switched UI theme to: "+theme)
 	}
 	return config.Save(updated)
 }
@@ -118,7 +119,7 @@ func (a *App) SetLang(lang string) error {
 	switch lang {
 		case "pl", "en", "de", "es", "fr", "it":
 		default:
-			return fmt.Errorf("nieobsługiwany język: %s", lang)
+			return fmt.Errorf("unsupported language: %s", lang)
 	}
 
 	a.mu.Lock()
@@ -127,48 +128,48 @@ func (a *App) SetLang(lang string) error {
 	a.mu.Unlock()
 
 	if a.logger != nil {
-		a.logger.WriteEvent("INFO", "Zmieniono język interfejsu na: "+lang)
+		a.logger.WriteEvent("INFO", "Switched UI language to: "+lang)
 	}
 	return config.Save(updated)
 }
 
 func (a *App) ConfigureTimeshift() (config.AppContextInfo, error) {
-	a.emitLog("🔐 Autoryzacja i zapis konfiguracji Timeshift...")
+	a.emitLog("🔐 Authorizing and saving Timeshift configuration...")
 	if err := config.SetupDefaultTimeshift(); err != nil {
-		a.emitLog("[BŁĄD] " + err.Error())
+		a.emitLog("[ERROR] " + err.Error())
 		return config.GetAppContextInfo(a.cfg.KeepSnapshots), err
 	}
-	a.emitLog("🔐 Autoryzacja zakończona — zapisano konfigurację Timeshift.")
+	a.emitLog("🔐 Authorization complete — Timeshift configuration saved.")
 	return config.GetAppContextInfo(a.cfg.KeepSnapshots), nil
 }
 
 func (a *App) InstallTool(tool string) (config.AppContextInfo, error) {
-	a.emitLog(fmt.Sprintf("🔐 Autoryzacja i instalacja %s...", tool))
+	a.emitLog(fmt.Sprintf("🔐 Authorizing and installing %s...", tool))
 	if err := config.InstallOptionalTool(tool); err != nil {
-		a.emitLog("[BŁĄD] " + err.Error())
+		a.emitLog("[ERROR] " + err.Error())
 		return config.GetAppContextInfo(a.cfg.KeepSnapshots), err
 	}
-	a.emitLog(fmt.Sprintf("🔐 Autoryzacja zakończona — zainstalowano %s.", tool))
+	a.emitLog(fmt.Sprintf("🔐 Authorization complete — installed %s.", tool))
 	return config.GetAppContextInfo(a.cfg.KeepSnapshots), nil
 }
 
 func (a *App) EnableMultilib() (config.AppContextInfo, error) {
-	a.emitLog("🔐 Autoryzacja i włączanie repozytorium multilib...")
+	a.emitLog("🔐 Authorizing and enabling multilib repository...")
 	if err := config.EnableMultilibRepo(); err != nil {
-		a.emitLog("[BŁĄD] " + err.Error())
+		a.emitLog("[ERROR] " + err.Error())
 		return config.GetAppContextInfo(a.cfg.KeepSnapshots), err
 	}
-	a.emitLog("✓ Włączono repozytorium multilib i odświeżono bazy pakietów.")
+	a.emitLog("✓ Enabled multilib repository and refreshed package databases.")
 	return config.GetAppContextInfo(a.cfg.KeepSnapshots), nil
 }
 
 func (a *App) RefreshMirrors() (config.AppContextInfo, error) {
-	a.emitLog("🔐 Autoryzacja i odświeżanie serwerów lustrzanych...")
+	a.emitLog("🔐 Authorizing and refreshing mirror list...")
 	if err := config.RefreshMirrorlist(); err != nil {
-		a.emitLog("[BŁĄD] " + err.Error())
+		a.emitLog("[ERROR] " + err.Error())
 		return config.GetAppContextInfo(a.cfg.KeepSnapshots), err
 	}
-	a.emitLog("✓ Zaktualizowano serwery lustrzane.")
+	a.emitLog("✓ Mirror list updated.")
 	return config.GetAppContextInfo(a.cfg.KeepSnapshots), nil
 }
 
@@ -191,7 +192,7 @@ func (a *App) CheckUpdates() (*updater.CheckResult, error) {
 	a.mu.Lock()
 	if a.running {
 		a.mu.Unlock()
-		return nil, fmt.Errorf("aktualizacja już trwa")
+		return nil, fmt.Errorf("update is already in progress")
 	}
 	a.running = true
 	a.mu.Unlock()
@@ -203,29 +204,29 @@ func (a *App) CheckUpdates() (*updater.CheckResult, error) {
 	}()
 
 	if a.logger != nil {
-		a.logger.WriteEvent("INFO", "Rozpoczęto sprawdzanie aktualizacji")
+		a.logger.WriteEvent("INFO", "Started checking for updates")
 	}
 
-	a.emitLog("🔐 Oczekiwanie na uwierzytelnienie / sprawdzanie baz pakietów...")
-	a.emitProgress(25, 1, "Sprawdzanie dostępnych aktualizacji...", true, false)
+	a.emitLog("🔐 Waiting for authentication / checking package databases...")
+	a.emitProgress(25, 1, "Checking available updates...", true, false)
 
 	res, err := updater.Check(a.emitLog)
 	if err != nil {
-		a.emitLog("[BŁĄD] Sprawdzanie nie powiodło się: " + err.Error())
-		a.emitProgress(0, 0, "Błąd podczas sprawdzania aktualizacji", false, false)
+		a.emitLog("[ERROR] Update check failed: " + err.Error())
+		a.emitProgress(0, 0, "Error while checking for updates", false, false)
 		return nil, err
 	}
 
-	a.emitLog("🔐 Autoryzacja potwierdzona — odczytano listy pakietów.")
+	a.emitLog("🔐 Authorization confirmed — package lists read.")
 
 	a.mu.Lock()
 	a.lastCheck = res
 	a.mu.Unlock()
 
-	summary := fmt.Sprintf("✓ Sprawdzono pomyślnie: %d oficjalnych, %d AUR, %d Flatpak.",
+	summary := fmt.Sprintf("✓ Checked successfully: %d official, %d AUR, %d Flatpak.",
 			       res.Counts.Official, res.Counts.AUR, res.Counts.Flatpak)
 	a.emitLog(summary)
-	a.emitProgress(100, 1, "Sprawdzono pakiety (połączenie OK).", false, false)
+	a.emitProgress(100, 1, "Packages checked (connection OK).", false, false)
 
 	if a.wailsApp != nil {
 		a.wailsApp.Event.Emit("update:checked", res)
@@ -237,7 +238,7 @@ func (a *App) RunUpdate() error {
 	a.mu.Lock()
 	if a.running {
 		a.mu.Unlock()
-		return fmt.Errorf("aktualizacja już trwa")
+		return fmt.Errorf("update is already in progress")
 	}
 	a.running = true
 	lastCheck := a.lastCheck
@@ -254,58 +255,58 @@ func (a *App) RunUpdate() error {
 	}()
 
 	if a.logger != nil {
-		a.logger.WriteEvent("INFO", "Rozpoczęto procedurę aktualizacji")
+		a.logger.WriteEvent("INFO", "Started update procedure")
 	}
 
-	a.emitLog("🔐 Rozpoczęcie procedury aktualizacji i weryfikacja uprawnień...")
-	a.emitProgress(10, 1, "Weryfikacja listy aktualizacji...", true, false)
+	a.emitLog("🔐 Starting update procedure and verifying permissions...")
+	a.emitProgress(10, 1, "Verifying update list...", true, false)
 	if lastCheck == nil {
 		res, err := updater.Check(a.emitLog)
 		if err != nil {
-			a.emitLog("[BŁĄD] " + err.Error())
-			a.emitProgress(0, 0, "Błąd podczas sprawdzania aktualizacji", false, false)
+			a.emitLog("[ERROR] " + err.Error())
+			a.emitProgress(0, 0, "Error while checking for updates", false, false)
 			return err
 		}
 		lastCheck = res
 	}
 
 	if !lastCheck.HasUpdates {
-		a.emitLog("✓ System i aplikacje są w pełni zaktualizowane.")
-		a.emitProgress(100, 4, "System jest w pełni zaktualizowany.", false, true)
-		a.notifyKDE(config.AppName, "System jest w pełni zaktualizowany.")
+		a.emitLog("✓ System and applications are fully up to date.")
+		a.emitProgress(100, 4, "System is fully up to date.", false, true)
+		a.notifyKDE(config.AppName, "System is fully up to date.")
 		return nil
 	}
 
 	ctxInfo := config.GetAppContextInfo(keepSnaps)
 	if ctxInfo.Snapshots.Installed && ctxInfo.Snapshots.Configured {
-		a.emitProgress(25, 2, "Tworzenie migawki...", true, false)
-		if err := timeshift.CreateSnapshot("Automatyczna migawka przed aktualizacją", a.emitLog); err != nil {
-			a.emitLog("[BŁĄD] " + err.Error())
-			a.emitProgress(25, 2, "Błąd tworzenia migawki", false, false)
+		a.emitProgress(25, 2, "Creating snapshot...", true, false)
+		if err := timeshift.CreateSnapshot("Automatic snapshot before update", a.emitLog); err != nil {
+			a.emitLog("[ERROR] " + err.Error())
+			a.emitProgress(25, 2, "Error creating snapshot", false, false)
 			return err
 		}
 
-		a.emitProgress(40, 2, fmt.Sprintf("Porządkowanie migawek (zachowuję %d najnowsze)...", keepSnaps), true, false)
+		a.emitProgress(40, 2, fmt.Sprintf("Pruning snapshots (keeping %d latest)...", keepSnaps), true, false)
 		if err := timeshift.KeepLatest(keepSnaps, a.emitLog); err != nil {
-			a.emitLog("[BŁĄD] " + err.Error())
-			a.emitProgress(40, 2, "Błąd porządkowania migawek", false, false)
+			a.emitLog("[ERROR] " + err.Error())
+			a.emitProgress(40, 2, "Error pruning snapshots", false, false)
 			return err
 		}
 	} else {
-		a.emitLog("Pominięto migawkę (brak aktywnej konfiguracji lub narzędzia migawek).")
+		a.emitLog("Skipped snapshot (no active snapshot configuration or tool).")
 	}
 
-	a.emitProgress(65, 3, "Instalowanie aktualizacji...", true, false)
+	a.emitProgress(65, 3, "Installing updates...", true, false)
 	if err := updater.RunPackagesUpdate(lastCheck, a.emitLog); err != nil {
-		a.emitLog("[BŁĄD] " + err.Error())
-		a.emitProgress(65, 3, "Błąd podczas aktualizacji pakietów", false, false)
+		a.emitLog("[ERROR] " + err.Error())
+		a.emitProgress(65, 3, "Error while updating packages", false, false)
 		return err
 	}
 
-	a.emitProgress(88, 4, "Czyszczenie cache i osieroconych pakietów...", true, false)
+	a.emitProgress(88, 4, "Cleaning cache and orphan packages...", true, false)
 	if err := updater.CleanSystem(a.emitLog); err != nil {
-		a.emitLog("[BŁĄD] " + err.Error())
-		a.emitProgress(88, 4, "Błąd podczas czyszczenia systemu", false, false)
+		a.emitLog("[ERROR] " + err.Error())
+		a.emitProgress(88, 4, "Error while cleaning system", false, false)
 		return err
 	}
 
@@ -313,9 +314,9 @@ func (a *App) RunUpdate() error {
 	a.lastCheck = nil
 	a.mu.Unlock()
 
-	a.emitLog("✓ Aktualizacja zakończona pomyślnie.")
-	a.emitProgress(100, 4, "System jest w pełni zaktualizowany.", false, true)
-	a.notifyKDE(config.AppName, "Aktualizacja zakończona pomyślnie. System jest w pełni zaktualizowany.")
+	a.emitLog("✓ Update completed successfully.")
+	a.emitProgress(100, 4, "System is fully up to date.", false, true)
+	a.notifyKDE(config.AppName, "Update completed successfully. System is fully up to date.")
 	return nil
 }
 
@@ -331,7 +332,7 @@ func frontendHandler() http.Handler {
 		if path == "/" || path == "" || (!strings.Contains(path, ".") && !strings.HasSuffix(path, "/")) {
 			htmlBytes, err := fs.ReadFile(subFS, "index.html")
 			if err != nil {
-				http.Error(w, "Nie znaleziono index.html", http.StatusNotFound)
+				http.Error(w, "index.html not found", http.StatusNotFound)
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -344,11 +345,11 @@ func frontendHandler() http.Handler {
 
 func main() {
 	logger := config.NewSafeLogger()
-	logger.WriteEvent("INFO", fmt.Sprintf("Start %s v%s (autor: %s)", config.AppName, config.AppVersion, config.AppAuthor))
+	logger.WriteEvent("INFO", fmt.Sprintf("Starting %s v%s (author: %s)", config.AppName, config.AppVersion, config.AppAuthor))
 
 	cfg, err := config.LoadOrCreate()
 	if err != nil {
-		logger.WriteEvent("ERROR", "Błąd ładowania konfiguracji: "+err.Error())
+		logger.WriteEvent("ERROR", "Config load error: "+err.Error())
 	}
 
 	app := &App{
@@ -358,7 +359,7 @@ func main() {
 
 	wailsApp := application.New(application.Options{
 		Name:        cfg.AppTitle,
-		Description: fmt.Sprintf("%s v%s — autor: %s", cfg.AppTitle, config.AppVersion, config.AppAuthor),
+		Description: fmt.Sprintf("%s v%s — author: %s", cfg.AppTitle, config.AppVersion, config.AppAuthor),
 				    Assets: application.AssetOptions{
 					    Handler: frontendHandler(),
 				    },
@@ -383,26 +384,26 @@ func main() {
 	tray.SetTooltip(cfg.AppTitle)
 
 	trayMenu := wailsApp.NewMenu()
-	trayMenu.Add("Pokaż okno").OnClick(func(_ *application.Context) {
+	trayMenu.Add("Show window").OnClick(func(_ *application.Context) {
 		app.ShowWindow()
 	})
-	trayMenu.Add("Sprawdź aktualizacje").OnClick(func(_ *application.Context) {
+	trayMenu.Add("Check for updates").OnClick(func(_ *application.Context) {
 		app.ShowWindow()
 		go func() {
 			_, _ = app.CheckUpdates()
 		}()
 	})
 	trayMenu.AddSeparator()
-	trayMenu.Add("Wyjdź").OnClick(func(_ *application.Context) {
+	trayMenu.Add("Quit").OnClick(func(_ *application.Context) {
 		if app.logger != nil {
-			app.logger.WriteEvent("INFO", "Zamknięto aplikację z zasobnika")
+			app.logger.WriteEvent("INFO", "Exited application from system tray")
 		}
 		wailsApp.Quit()
 	})
 	tray.SetMenu(trayMenu)
 
 	if err := wailsApp.Run(); err != nil {
-		logger.WriteEvent("ERROR", "Krytyczny błąd aplikacji: "+err.Error())
+		logger.WriteEvent("ERROR", "Critical application error: "+err.Error())
 		log.Fatal(err)
 	}
 }
