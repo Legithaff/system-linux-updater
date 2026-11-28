@@ -1,0 +1,14 @@
+# Binaries built locally
+system-linux-updater
+system-updater
+devctl
+verify
+
+# Build / cache directories
+build/
+bin/
+dist/
+tmp/
+
+# Local config / state files (keep examples)
+distro.json

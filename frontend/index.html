@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta author="eThaffu" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System L-Updater</title>
+  <link rel="stylesheet" href="/assets/app.css" />
+  <script defer src="/assets/alpine.min.js"></script>
+</head>
+<body class="min-h-screen bg-base-200 text-base-content p-5">
+  <div class="max-w-5xl mx-auto space-y-4" x-data="updaterApp()" x-init="init()">
+
+    <div class="bg-base-100 rounded-2xl shadow-md border border-base-300/60" style="display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 20px;">
+      <div style="display: flex; align-items: center; gap: 14px; flex-shrink: 0;">
+        <img src="/assets/tray-icon.png" alt="Updater" class="w-11 h-11 rounded-xl shadow shrink-0" />
+        <div class="leading-tight space-y-0.5">
+          <h1 class="text-lg font-bold tracking-tight" x-text="appTitle">System L-Updater</h1>
+          <p class="text-xs opacity-75" x-text="osLine()"></p>
+          <p class="text-xs opacity-65" x-text="snapshotLine()"></p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; flex: 1;">
+        <select class="select select-sm select-bordered" style="width: 78px; min-width: 78px; flex: 0 0 78px; cursor: pointer;" x-model="lang" @change="changeLang()" :disabled="running">
+          <option value="pl">PL</option>
+          <option value="en">EN</option>
+          <option value="de">DE</option>
+          <option value="es">ES</option>
+          <option value="fr">FR</option>
+          <option value="it">IT</option>
+        </select>
+
+        <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <span class="text-xs opacity-75" style="white-space: nowrap;" x-text="t('themeLabel') + ':'"></span>
+          <select class="select select-sm select-bordered" style="width: 108px; min-width: 108px; flex: 0 0 108px; cursor: pointer;" x-model="theme" @change="changeTheme()" :disabled="running">
+            <option value="dark" x-text="t('themeDark')"></option>
+            <option value="dim" x-text="t('themeDim')"></option>
+            <option value="light" x-text="t('themeLight')"></option>
+          </select>
+        </div>
+
+        <button class="btn btn-sm btn-outline whitespace-nowrap" style="cursor: pointer;" @click="refreshMirrors()" :disabled="running || refreshingMirrors" x-text="refreshingMirrors ? t('refreshingMirrors') : t('refreshMirrors')"></button>
+        <button class="btn btn-sm btn-outline whitespace-nowrap" style="cursor: pointer;" @click="checkUpdates()" :disabled="running" x-text="t('check')"></button>
+        <button class="btn btn-sm btn-primary whitespace-nowrap" style="cursor: pointer;" @click="startUpdate()" :disabled="running">
+          <span class="loading loading-spinner loading-xs" x-show="running"></span>
+          <span x-text="running ? t('updating') : t('runUpdate')"></span>
+        </button>
+      </div>
+    </div>
+
+
+    <div class="alert alert-info shadow-md py-2.5" x-show="browserToast" x-transition>
+      <span class="text-xs font-medium" x-text="browserToast"></span>
+    </div>
+
+
+    <div class="bg-success text-success-content rounded-2xl p-4 shadow-lg border border-success flex items-center gap-3" x-show="completionBanner" x-transition>
+      <div class="w-8 h-8 rounded-full bg-success-content/20 flex items-center justify-center font-bold text-base shrink-0">✓</div>
+      <div>
+        <div class="font-bold text-sm" x-text="t('doneTitle')"></div>
+        <div class="text-xs opacity-95 mt-0.5" x-text="t('doneDesc')"></div>
+      </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 gap-4" :class="visibleCounterColsClass()">
+      <div class="stat bg-base-100 rounded-2xl shadow border border-base-300/60">
+        <div class="stat-title" x-text="t('official')"></div>
+        <div class="stat-value text-primary" x-text="counts.official">0</div>
+        <div class="stat-desc" x-text="officialManagerLabel()"></div>
+      </div>
+
+      <div class="stat bg-base-100 rounded-2xl shadow border border-base-300/60" x-show="showAURSection()">
+        <div class="stat-title" x-text="t('aur')"></div>
+        <div class="stat-value text-secondary" x-text="counts.aur">0</div>
+        <div class="stat-desc" x-text="aurHelperLabel()"></div>
+      </div>
+
+      <div class="stat bg-base-100 rounded-2xl shadow border border-base-300/60" x-show="capabilities.hasFlatpak">
+        <div class="stat-title" x-text="t('flatpak')"></div>
+        <div class="stat-value text-accent" x-text="counts.flatpak">0</div>
+        <div class="stat-desc">flatpak</div>
+      </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3" x-show="(showAURSection() && !capabilities.hasYay) || !capabilities.hasFlatpak">
+      <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="showAURSection() && !capabilities.hasYay">
+        <div class="card-body py-3.5 px-4 flex-row items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="font-semibold text-xs text-secondary">AUR (yay)</div>
+            <div class="text-xs opacity-75" x-text="t('yayInstallDesc')"></div>
+          </div>
+          <button class="btn btn-xs btn-secondary shrink-0" style="cursor: pointer;" @click="installTool('yay')" :disabled="running || installingTool !== ''">
+            <span class="loading loading-spinner loading-xs" x-show="installingTool === 'yay'"></span>
+            <span x-text="installingTool === 'yay' ? t('installingAndConfiguring') : t('installAndConfigure')"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="!capabilities.hasFlatpak">
+        <div class="card-body py-3.5 px-4 flex-row items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="font-semibold text-xs text-accent">Flatpak + Flathub</div>
+            <div class="text-xs opacity-75" x-text="t('flatpakInstallDesc')"></div>
+          </div>
+          <button class="btn btn-xs btn-accent shrink-0" style="cursor: pointer;" @click="installTool('flatpak')" :disabled="running || installingTool !== ''">
+            <span class="loading loading-spinner loading-xs" x-show="installingTool === 'flatpak'"></span>
+            <span x-text="installingTool === 'flatpak' ? t('installingAndConfiguring') : t('installAndConfigure')"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="distro.pkgManager === 'pacman' && multilibEnabled === false">
+      <div class="card-body py-3.5 px-4 flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="font-semibold text-xs text-warning" x-text="t('multilibTitle')"></div>
+          <div class="text-xs opacity-75" x-text="t('multilibInactive')"></div>
+        </div>
+        <button class="btn btn-xs btn-outline btn-warning shrink-0" style="cursor: pointer;" @click="enableMultilib()" :disabled="running || enablingMultilib">
+          <span class="loading loading-spinner loading-xs" x-show="enablingMultilib"></span>
+          <span x-text="t('enableMultilib')"></span>
+        </button>
+      </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="snapshots.installed" x-transition>
+      <div class="card-body py-4 flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1" x-show="snapshots.configured">
+          <div class="font-semibold flex items-center gap-2">
+            <span x-text="t('snapshotTitle')"></span>
+            <span class="badge badge-info badge-sm" x-text="t('snapshotBadge') + ' ' + keepSnapshots"></span>
+          </div>
+          <p class="text-xs opacity-75" x-text="t('snapshotDesc') + ' ' + keepSnapshots + ' ' + t('snapshotKeepSuffix')"></p>
+        </div>
+
+        <div class="space-y-1" x-show="!snapshots.configured">
+          <div class="font-semibold flex items-center gap-2 text-warning">
+            <span x-text="t('snapshotNotConfigured')"></span>
+          </div>
+          <p class="text-xs opacity-80" x-text="snapshots.device + ' • 3 / 5 • -/home/** +/root/**'"></p>
+        </div>
+
+        <button
+          class="btn btn-sm btn-warning shrink-0"
+          style="cursor: pointer;"
+          x-show="snapshots.installed && !snapshots.configured && snapshots.tool === 'timeshift'"
+          @click="configureTimeshift()"
+          :disabled="running || configuringTs"
+          x-text="t('configureSnapshot')"
+        ></button>
+      </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl">
+      <div class="card-body space-y-3.5">
+        <div class="flex items-center justify-between text-sm font-medium">
+          <span class="flex items-center gap-2">
+            <span class="loading loading-dots loading-sm text-primary" x-show="running"></span>
+            <span x-text="displayStatus()"></span>
+          </span>
+          <span class="badge badge-neutral font-mono" x-text="progress + '%'">0%</span>
+        </div>
+
+        <progress class="progress progress-primary w-full h-3.5 transition-all duration-300" :value="progress" max="100"></progress>
+
+        <ul class="steps steps-vertical sm:steps-horizontal w-full text-xs pt-1">
+          <li class="step" :class="step >= 1 ? 'step-primary' : ''" x-text="t('stepCheck')"></li>
+          <li class="step" x-show="snapshots.installed && snapshots.configured" :class="step >= 2 ? 'step-primary' : ''" x-text="t('stepSnapshot') + ' ' + keepSnapshots + ')'"></li>
+          <li class="step" :class="step >= 3 ? 'step-primary' : ''" x-text="t('stepUpdate')"></li>
+          <li class="step" :class="step >= 4 ? 'step-primary' : ''" x-text="t('stepClean')"></li>
+        </ul>
+      </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="officialPackages.length > 0 || (showAURSection() && aurPackages.length > 0) || (capabilities.hasFlatpak && flatpakPackages.length > 0)" x-transition>
+      <div class="card-body p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-sm" x-text="t('proposedUpdates')"></span>
+          <span class="text-xs opacity-65" x-text="t('pkgHint')"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+
+          <div class="bg-base-200 p-3 rounded-xl overflow-y-auto space-y-1" style="max-height: 12.25rem;">
+            <div class="font-sans font-semibold mb-1.5 text-primary" x-text="t('official')"></div>
+            <template x-for="pkg in officialPackages" :key="pkg">
+              <div
+                class="w-full flex items-center justify-between gap-1.5 py-1 px-1.5 rounded hover:bg-base-300/80"
+                :title="tooltipFor(pkg, 'official')"
+                @mouseenter="prefetchDetail(pkg)"
+              >
+                <button
+                  type="button"
+                  class="flex-1 min-w-0 text-left truncate underline decoration-primary/50"
+                  style="text-align: left; cursor: pointer;"
+                  @click="openPackage(pkg)"
+                  x-text="pkg"
+                ></button>
+                <button
+                  type="button"
+                  class="badge badge-ghost badge-xs font-sans shrink-0"
+                  style="cursor: pointer;"
+                  :title="arrowTooltipFor(pkg, 'official')"
+                  @click.stop="openPackage(pkg)"
+                >↗</button>
+              </div>
+            </template>
+            <div class="opacity-50 font-sans" x-show="officialPackages.length === 0">-</div>
+          </div>
+
+
+          <div class="bg-base-200 p-3 rounded-xl overflow-y-auto space-y-1" style="max-height: 12.25rem;" x-show="showAURSection()">
+            <div class="font-sans font-semibold mb-1.5 text-secondary" x-text="t('aur')"></div>
+            <template x-for="pkg in aurPackages" :key="pkg">
+              <div
+                class="w-full flex items-center justify-between gap-1.5 py-1 px-1.5 rounded hover:bg-base-300/80"
+                :title="tooltipFor(pkg, 'aur')"
+                @mouseenter="prefetchDetail(pkg)"
+              >
+                <button
+                  type="button"
+                  class="flex-1 min-w-0 text-left truncate underline decoration-secondary/50"
+                  style="cursor: pointer;"
+                  @click="openPackage(pkg)"
+                  x-text="pkg"
+                ></button>
+                <button
+                  type="button"
+                  class="badge badge-ghost badge-xs font-sans shrink-0"
+                  style="cursor: pointer;"
+                  :title="arrowTooltipFor(pkg, 'aur')"
+                  @click.stop="openPackage(pkg)"
+                >↗</button>
+              </div>
+            </template>
+            <div class="opacity-50 font-sans" x-show="aurPackages.length === 0">-</div>
+          </div>
+
+
+          <div class="bg-base-200 p-3 rounded-xl overflow-y-auto space-y-1" style="max-height: 12.25rem;" x-show="capabilities.hasFlatpak">
+            <div class="font-sans font-semibold mb-1.5 text-accent" x-text="t('flatpak')"></div>
+            <template x-for="pkg in flatpakPackages" :key="pkg">
+              <div
+                class="py-1 px-1.5 truncate opacity-90"
+                :title="tooltipFor(pkg, 'flatpak')"
+                x-text="pkg"
+              ></div>
+            </template>
+            <div class="opacity-50 font-sans" x-show="flatpakPackages.length === 0">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl">
+      <div class="card-body p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs uppercase tracking-wider font-semibold opacity-70" x-text="t('logsTitle')"></span>
+            <span class="badge badge-success badge-sm" x-show="copiedNotice" x-transition x-text="t('copied')"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="btn btn-xs btn-outline" style="cursor: pointer;" @click="logsExpanded = !logsExpanded" x-text="logsExpanded ? t('collapseLogs') : t('expandLogs')"></button>
+            <button class="btn btn-xs btn-outline" style="cursor: pointer;" @click="copyLogs()" x-text="t('copyLogs')"></button>
+            <a
+              class="btn btn-xs btn-outline"
+              style="cursor: pointer;"
+              href="https://github.com/eThaffu/system-linux-updater"
+              @click.prevent="openGitHub()"
+              title="https://github.com/eThaffu/system-linux-updater"
+            >GitHub ↗</a>
+            <button class="btn btn-xs btn-ghost" style="cursor: pointer;" @click="logEntries = []" x-text="t('clearLogs')"></button>
+          </div>
+        </div>
+
+        <div id="logBox" class="bg-base-200/80 rounded-xl p-3 mt-3 text-xs font-mono max-h-56 overflow-y-auto space-y-1.5" x-show="logsExpanded" x-transition>
+          <div class="opacity-60 font-sans" x-show="logEntries.length === 0" x-text="t('ready')"></div>
+          <template x-for="(entry, idx) in logEntries" :key="idx">
+            <div>
+              <template x-if="entry.kind === 'section'">
+                <div class="pt-2 pb-1 first:pt-0">
+                  <span class="badge badge-primary badge-outline badge-sm font-sans font-semibold" x-text="entry.text"></span>
+                </div>
+              </template>
+              <template x-if="entry.kind === 'error'">
+                <div class="text-error font-semibold" x-text="entry.text"></div>
+              </template>
+              <template x-if="entry.kind === 'ok'">
+                <div class="text-success font-semibold" x-text="entry.text"></div>
+              </template>
+              <template x-if="entry.kind === 'meta'">
+                <div class="text-info" x-text="entry.text"></div>
+              </template>
+              <template x-if="entry.kind === 'line'">
+                <div class="opacity-90 leading-relaxed" x-text="entry.text"></div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { Events, Call } from '/wails/runtime.js';
+
+    window.wailsBridge = {
+      on(name, cb) {
+        return Events.On(name, cb);
+      },
+      getAppInit() {
+        return Call.ByName('main.App.GetAppInit');
+      },
+      setTheme(theme) {
+        return Call.ByName('main.App.SetTheme', theme);
+      },
+      setLang(lang) {
+        return Call.ByName('main.App.SetLang', lang);
+      },
+      configureTimeshift() {
+        return Call.ByName('main.App.ConfigureTimeshift');
+      },
+      installTool(tool) {
+        return Call.ByName('main.App.InstallTool', tool);
+      },
+      enableMultilib() {
+        return Call.ByName('main.App.EnableMultilib');
+      },
+      refreshMirrors() {
+        return Call.ByName('main.App.RefreshMirrors');
+      },
+      getPackageDetails(rawLine) {
+        return Call.ByName('main.App.GetPackageDetails', rawLine);
+      },
+      openPackageURL(rawURL) {
+        return Call.ByName('main.App.OpenPackageURL', rawURL);
+      },
+      getSafeLogs() {
+        return Call.ByName('main.App.GetSafeLogs');
+      },
+      checkUpdates() {
+        return Call.ByName('main.App.CheckUpdates');
+      },
+      runUpdate() {
+        return Call.ByName('main.App.RunUpdate');
+      },
+    };
+
+    window.dispatchEvent(new Event('wails:ready'));
+  </script>
+
+  <script>
+    const GITHUB_URL = 'https://github.com/eThaffu/system-linux-updater';
+
+    function updaterApp() {
+      return {
+        translations: {},
+        lang: 'pl',
+        theme: 'dark',
+        appTitle: 'System L-Updater',
+        osName: 'Linux',
+        desktopEnv: 'Desktop',
+        keepSnapshots: 3,
+        snapshots: { tool: '', installed: false, configured: false, device: '' },
+        capabilities: { hasYay: false, hasFlatpak: true },
+        distro: {
+          distroId: '',
+          family: '',
+          prettyName: '',
+          pkgManager: '',
+          aurHelper: '',
+          hasFlatpak: false,
+          packageWebBase: '',
+          supportsMultilib: false,
+          supportsMirrors: false,
+        },
+        multilibEnabled: null,
+        enablingMultilib: false,
+        refreshingMirrors: false,
+        configuringTs: false,
+        installingTool: '',
+        running: false,
+        progress: 0,
+        step: 0,
+        statusText: '',
+        officialPackages: [],
+        aurPackages: [],
+        flatpakPackages: [],
+        pkgDetails: {},
+        browserToast: '',
+        counts: { official: 0, aur: 0, flatpak: 0 },
+        logEntries: [],
+        logsExpanded: false,
+        completionBanner: false,
+        copiedNotice: false,
+        bridgeReady: false,
+
+        t(key) {
+          const pack = this.translations[this.lang] || this.translations['en'] || this.translations['pl'] || {};
+          return pack[key] || key;
+        },
+
+        officialManagerLabel() {
+          const mgr = String(this.distro?.pkgManager || '').trim();
+          return mgr || this.t('officialPkgManagerDesc');
+        },
+
+        showAURSection() {
+          return this.distro?.family === 'arch' || this.distro?.pkgManager === 'pacman' || Boolean(this.capabilities?.hasYay);
+        },
+
+        aurHelperLabel() {
+          return String(this.distro?.aurHelper || 'yay').trim() || 'yay';
+        },
+
+        osLine() {
+          return `${this.osName} • ${this.desktopEnv}`;
+        },
+
+        snapshotLine() {
+          if (!this.snapshots.installed) return this.t('noSnapshotsShort');
+          const toolLabel = this.snapshots.tool === 'snapper' ? 'Snapper' : 'Timeshift';
+          return `${toolLabel} (${this.keepSnapshots} ${this.t('snapshotsShortSuffix')})`;
+        },
+
+        displayStatus() {
+          const raw = String(this.statusText || '').trim();
+          if (!raw || raw === 'Ready') return this.t('ready');
+          if (raw.toLowerCase().includes('checking')) {
+            return this.t('checkingUpdates');
+          }
+          return raw;
+        },
+
+        visibleCounterColsClass() {
+          let n = 1;
+          if (this.showAURSection() && this.capabilities.hasYay) n++;
+          if (this.capabilities.hasFlatpak) n++;
+          if (n === 1) return 'grid-cols-1 max-w-sm';
+          if (n === 2) return 'grid-cols-1 sm:grid-cols-2';
+          return 'grid-cols-1 sm:grid-cols-3';
+        },
+
+        applyTheme(newTheme) {
+          if (!['dark', 'dim', 'light'].includes(newTheme)) return;
+          this.theme = newTheme;
+          document.documentElement.setAttribute('data-theme', newTheme);
+        },
+
+        async changeTheme() {
+          this.applyTheme(this.theme);
+          try {
+            const bridge = await this.waitBridge();
+            await bridge.setTheme(this.theme);
+          } catch (_) {}
+        },
+
+        async changeLang() {
+          document.documentElement.setAttribute('lang', this.lang);
+          try {
+            const bridge = await this.waitBridge();
+            await bridge.setLang(this.lang);
+          } catch (_) {}
+        },
+
+        async configureTimeshift() {
+          this.configuringTs = true;
+          try {
+            const bridge = await this.waitBridge();
+            const ctx = await bridge.configureTimeshift();
+            this.applyContext(ctx);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.configuringTs = false;
+          }
+        },
+
+        async installTool(tool) {
+          this.installingTool = tool;
+          try {
+            const bridge = await this.waitBridge();
+            const ctx = await bridge.installTool(tool);
+            this.applyContext(ctx);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.installingTool = '';
+          }
+        },
+
+        async enableMultilib() {
+          this.enablingMultilib = true;
+          try {
+            const bridge = await this.waitBridge();
+            const ctx = await bridge.enableMultilib();
+            this.applyContext(ctx);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.enablingMultilib = false;
+          }
+        },
+
+        async refreshMirrors() {
+          this.refreshingMirrors = true;
+          this.statusText = this.t('refreshingMirrors');
+          try {
+            const bridge = await this.waitBridge();
+            const ctx = await bridge.refreshMirrors();
+            this.applyContext(ctx);
+            this.statusText = this.t('ready');
+          } catch (err) {
+            this.statusText = String(err);
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.refreshingMirrors = false;
+          }
+        },
+
+        packageKindLabel(source) {
+          if (source === 'aur') return `AUR (${this.aurHelperLabel()})`;
+          if (source === 'flatpak') return 'Flatpak';
+          return `${this.t('official')} (${this.officialManagerLabel()})`;
+        },
+
+        packagePageURL(rawLine, source) {
+          const d = this.pkgDetails[rawLine];
+          if (d && d.url) return d.url;
+          const pkgName = String(rawLine || '').trim().split(/\s+/)[0] || '';
+          if (!pkgName) return '';
+
+          if (source === 'aur') {
+            return `https://aur.archlinux.org/packages/${encodeURIComponent(pkgName)}`;
+          }
+
+          const family = String(this.distro?.family || '').toLowerCase();
+          if (family === 'debian') {
+            return `https://packages.debian.org/search?keywords=${encodeURIComponent(pkgName)}`;
+          }
+          if (family === 'fedora') {
+            return `https://packages.fedoraproject.org/search?q=${encodeURIComponent(pkgName)}`;
+          }
+          if (family === 'suse') {
+            return `https://software.opensuse.org/package/${encodeURIComponent(pkgName)}`;
+          }
+
+          const base = String(this.distro?.packageWebBase || '').trim();
+          if (base) {
+            return `${base.replace(/\/+$/, '')}/?q=${encodeURIComponent(pkgName)}`;
+          }
+          return `https://archlinux.org/packages/?q=${encodeURIComponent(pkgName)}`;
+        },
+
+        tooltipFor(rawLine, source = 'official') {
+          const d = this.pkgDetails[rawLine];
+          const header = d && d.versionInfo ? d.versionInfo : rawLine;
+          const kind = this.packageKindLabel(source);
+          const desc = (d && d.description) ? d.description : this.t('pkgFallbackDesc');
+
+          if (source === 'flatpak') {
+            return `${header}   |   ${kind}\n${desc}`;
+          }
+          const pageUrl = this.packagePageURL(rawLine, source);
+          return `${header}   |   ${kind}\n${desc}\n${pageUrl}`;
+        },
+
+        arrowTooltipFor(rawLine, source = 'official') {
+          const pageUrl = this.packagePageURL(rawLine, source);
+          return `${this.t('openInBrowser')} (${pageUrl})`;
+        },
+
+        async prefetchDetail(rawLine) {
+          if (this.pkgDetails[rawLine]) return;
+          try {
+            const bridge = await this.waitBridge();
+            const d = await bridge.getPackageDetails(rawLine);
+            if (d) this.pkgDetails[rawLine] = d;
+          } catch (_) {}
+        },
+
+        async openURL(rawURL) {
+          if (!rawURL) return;
+          this.browserToast = `${this.t('openingInBrowser')} ${rawURL}`;
+          setTimeout(() => {
+            this.browserToast = '';
+          }, 3500);
+
+          try {
+            const bridge = await this.waitBridge();
+            await bridge.openPackageURL(rawURL);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          }
+        },
+
+        async openGitHub() {
+          await this.openURL(GITHUB_URL);
+        },
+
+        async openPackage(rawLine) {
+          let detail = this.pkgDetails[rawLine];
+          if (!detail) {
+            try {
+              const bridge = await this.waitBridge();
+              detail = await bridge.getPackageDetails(rawLine);
+              if (detail) this.pkgDetails[rawLine] = detail;
+            } catch (_) {}
+          }
+          if (!detail || !detail.url) return;
+          await this.openURL(detail.url);
+        },
+
+        async writeToClipboard(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          }
+          this.copiedNotice = true;
+          setTimeout(() => {
+            this.copiedNotice = false;
+          }, 2000);
+        },
+
+        async copyLogs() {
+          let text = this.logEntries.map((e) => e.text).join('\n');
+          if (!text) {
+            try {
+              const bridge = await this.waitBridge();
+              text = await bridge.getSafeLogs();
+            } catch (_) {}
+          }
+          if (!text) return;
+          try {
+            await this.writeToClipboard(text);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          }
+        },
+
+        translateLogLine(rawLine) {
+          const line = String(rawLine || '').trim();
+          if (!line) return '';
+
+          const stepMatch = line.match(/^\[STEP:([A-Z0-9_]+)(?::([^\]]+))?\]$/);
+          if (stepMatch) {
+            const code = stepMatch[1];
+            const tool = stepMatch[2] ? ` (${stepMatch[2]})` : '';
+            const map = {
+              REFRESH_DB: 'logRefreshingDb',
+              CHECK_UPDATES: 'logCheckingUpdatesCmd',
+              REFRESH_REPOS: 'logRefreshingRepos',
+              UPDATE_OFFICIAL: 'logUpdatingOfficial',
+              UPDATE_SYSTEM: 'logUpdatingSystem',
+              UPDATE_AUR: 'logUpdatingAur',
+              UPDATE_FLATPAK: 'logUpdatingFlatpak',
+              CLEANUP: 'logCleaningSystem',
+            };
+            const key = map[code];
+            const label = key ? this.t(key) : code;
+            return `=== ${label}${tool} ===`;
+          }
+
+          const dlMatch = line.match(/^downloading\s+([^\s.]+)(?:\.\.\.(.*))?$/i);
+          if (dlMatch) {
+            const target = dlMatch[1];
+            const rest = (dlMatch[2] || '').trim();
+            return `${this.t('logDownloading')} ${target}...${rest ? ' ' + rest : ''}`;
+          }
+
+          return line;
+        },
+
+        classifyLog(rawLine) {
+          const line = this.translateLogLine(rawLine);
+          if (!line) return null;
+
+          if (line.startsWith('===') && line.endsWith('===')) {
+            const clean = line.replace(/^=+\s*|\s*=+$/g, '').trim();
+            return { kind: 'section', text: clean };
+          }
+          if (line.startsWith('[ERROR]') || line.toLowerCase().includes('error')) {
+            return { kind: 'error', text: line };
+          }
+          if (line.startsWith('✓')) {
+            return { kind: 'ok', text: line };
+          }
+          if (line.startsWith('::') || line.startsWith('🔐')) {
+            return { kind: 'meta', text: line };
+          }
+          return { kind: 'line', text: line };
+        },
+
+        pushLog(rawLine) {
+          const item = this.classifyLog(rawLine);
+          if (!item) return;
+          this.logEntries.push(item);
+          this.$nextTick(() => {
+            const box = document.getElementById('logBox');
+            if (box) box.scrollTop = box.scrollHeight;
+          });
+        },
+
+        applyCheckResult(res) {
+          if (!res) return;
+          this.counts = res.counts || this.counts;
+          this.officialPackages = res.officialPackages || [];
+          this.aurPackages = res.aurPackages || [];
+          this.flatpakPackages = res.flatpakPackages || [];
+          this.pkgDetails = {};
+        },
+
+        applyContext(ctx) {
+          if (!ctx) return;
+          if (ctx.osName) this.osName = ctx.osName;
+          if (ctx.desktopEnv) this.desktopEnv = ctx.desktopEnv;
+          if (ctx.snapshots) this.snapshots = ctx.snapshots;
+          if (ctx.capabilities) this.capabilities = ctx.capabilities;
+          if (ctx.distro) this.distro = { ...this.distro, ...ctx.distro };
+          if (typeof ctx.multilibEnabled === 'boolean') this.multilibEnabled = ctx.multilibEnabled;
+        },
+
+        async loadTranslations() {
+          try {
+            const resp = await fetch('/assets/i18n.json');
+            if (resp.ok) this.translations = await resp.json();
+          } catch (_) {}
+        },
+
+        async loadInitialState() {
+          await this.loadTranslations();
+          try {
+            const bridge = await this.waitBridge();
+            const initData = await bridge.getAppInit();
+            if (initData) {
+              if (initData.config) {
+                if (initData.config.theme) this.applyTheme(initData.config.theme);
+                if (initData.config.lang) {
+                  this.lang = initData.config.lang;
+                  document.documentElement.setAttribute('lang', this.lang);
+                }
+                if (initData.config.appTitle) {
+                  this.appTitle = initData.config.appTitle;
+                  document.title = initData.config.appTitle;
+                }
+                if (initData.config.keepSnapshots) this.keepSnapshots = initData.config.keepSnapshots;
+              }
+              if (initData.context) this.applyContext(initData.context);
+            }
+          } catch (_) {}
+        },
+
+        bindEvents() {
+          if (this.bridgeReady || !window.wailsBridge) return;
+          this.bridgeReady = true;
+
+          window.wailsBridge.on('update:progress', (ev) => {
+            const data = ev?.data ?? ev;
+            if (!data) return;
+            this.progress = data.progress ?? this.progress;
+            this.step = data.step ?? this.step;
+            this.statusText = data.status ?? this.statusText;
+            if (typeof data.running === 'boolean') this.running = data.running;
+            if (data.done) this.completionBanner = true;
+          });
+
+          window.wailsBridge.on('update:log', (ev) => {
+            const line = ev?.data ?? ev;
+            if (typeof line === 'string') this.pushLog(line);
+          });
+
+          window.wailsBridge.on('update:checked', (ev) => {
+            const res = ev?.data ?? ev;
+            this.applyCheckResult(res);
+          });
+        },
+
+        init() {
+          if (window.wailsBridge) {
+            this.bindEvents();
+            this.loadInitialState();
+          } else {
+            window.addEventListener('wails:ready', () => {
+              this.bindEvents();
+              this.loadInitialState();
+            }, { once: true });
+          }
+        },
+
+        async waitBridge() {
+          if (window.wailsBridge) return window.wailsBridge;
+          await new Promise((resolve) => {
+            const timer = setTimeout(resolve, 1500);
+            window.addEventListener('wails:ready', () => {
+              clearTimeout(timer);
+              resolve();
+            }, { once: true });
+          });
+          if (!window.wailsBridge) throw new Error('Wails bridge is not initialized');
+          return window.wailsBridge;
+        },
+
+        async checkUpdates() {
+          this.running = true;
+          this.completionBanner = false;
+          this.progress = 10;
+          this.step = 1;
+          this.statusText = this.t('checkingUpdates');
+          try {
+            const bridge = await this.waitBridge();
+            const res = await bridge.checkUpdates();
+            this.applyCheckResult(res);
+            this.statusText = this.t('ready');
+          } catch (err) {
+            this.statusText = String(err);
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.running = false;
+          }
+        },
+
+        async startUpdate() {
+          this.running = true;
+          this.completionBanner = false;
+          this.logEntries = [];
+          this.progress = 5;
+          this.step = 1;
+          try {
+            const bridge = await this.waitBridge();
+            await bridge.runUpdate();
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.running = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>

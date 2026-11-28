@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: dark --default, dim, light;
+}
+@source "/home/ethaffu/software/system-linux-updater/frontend";
+
+html, body, * {
+  -webkit-user-select: none;
+  user-select: none;
+}
