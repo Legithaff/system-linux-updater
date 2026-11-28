@@ -1,9 +1,9 @@
 # Binaries built locally
 system-linux-updater
-system-updater
 devctl
 dev
 verify
+legacy-connector
 
 # Build / cache directories
 build/

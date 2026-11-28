@@ -3,3 +3,9 @@
 - Running privileged action on Fedora container fails with: pacman -Sy failed: exit status 127 (missing pacman/pkexec in environment).
 ---
 
+#package: legacy-agent
+- date: 2026-11-28 | app_version: 1.0.0
+- probe: os_id=fedora | in_container=true | pkexec=true
+- Auto-recorded environment probe after clean distro test.
+---
+

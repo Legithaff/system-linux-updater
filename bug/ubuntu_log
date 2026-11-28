@@ -1,0 +1,6 @@
+#package: legacy-agent
+- date: 2026-11-28 | app_version: 1.0.0
+- probe: os_id=ubuntu | in_container=true | pkexec=false
+- Auto-recorded environment probe after clean distro test.
+---
+
