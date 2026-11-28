@@ -1,0 +1,11 @@
+{
+  "distroId": "arch",
+  "family": "arch",
+  "prettyName": "Arch Linux",
+  "pkgManager": "pacman",
+  "aurHelper": "yay",
+  "hasFlatpak": true,
+  "packageWebBase": "https://archlinux.org/packages",
+  "supportsMultilib": true,
+  "supportsMirrors": true
+}

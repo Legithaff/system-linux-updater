@@ -2,6 +2,7 @@
 system-linux-updater
 system-updater
 devctl
+dev
 verify
 
 # Build / cache directories
@@ -10,5 +11,6 @@ bin/
 dist/
 tmp/
 
-# Local config / state files (keep examples)
+# Local runtime config copies (keep examples/distro.example.json)
 distro.json
+config.json
