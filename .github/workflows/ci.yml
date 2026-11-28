@@ -1,0 +1,33 @@
+name: CI Build & Check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system GUI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+
+      - name: Verify Go modules and syntax
+        run: |
+          go vet ./...
+
+      - name: Build binary and dist bundle
+        run: |
+          go build -o system-linux-updater .
+          mkdir -p dist
+          cp system-linux-updater "dist/system-linux-updater-linux-${RUNNER_ARCH}"
