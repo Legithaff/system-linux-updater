@@ -7,6 +7,7 @@
 
 [![Debian](https://img.shields.io/badge/Debian-12%20bookworm%20~25%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04.5%20LTS%20Noble%20Numbat%20~40%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
+
 [![Fedora](https://img.shields.io/badge/Fedora-45%20Forty%20Five%20container%20~30%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
 [![openSUSE Tumbleweed](https://img.shields.io/badge/openSUSE%20Tumbleweed-20261126%20~30%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
 
