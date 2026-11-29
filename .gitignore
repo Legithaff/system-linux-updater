@@ -1,10 +1,12 @@
 # Binaries built locally
 system-linux-updater
+system-linux-updater-verify
 devctl
 dev
 devbug
 verify
 legacy-connector
+slu-release
 MOJA_SCIAGAWKA.txt
 
 # Build / cache directories

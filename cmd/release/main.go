@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const (
@@ -14,6 +15,11 @@ const (
 	defaultRepoName  = "system-linux-updater"
 	defaultVersion   = "1.0.0"
 )
+
+type uploadItem struct {
+	path string
+	size int64
+}
 
 func readVersion(root string) string {
 	data, err := os.ReadFile(filepath.Join(root, "VERSION"))
@@ -27,6 +33,24 @@ func readVersion(root string) string {
 	return v
 }
 
+func formatSize(bytes int64) string {
+	const (
+		kb = 1024
+		mb = 1024 * kb
+		gb = 1024 * mb
+	)
+	switch {
+		case bytes >= gb:
+			return fmt.Sprintf("%.2f GB", float64(bytes)/float64(gb))
+		case bytes >= mb:
+			return fmt.Sprintf("%.2f MB", float64(bytes)/float64(mb))
+		case bytes >= kb:
+			return fmt.Sprintf("%.1f KB", float64(bytes)/float64(kb))
+		default:
+			return fmt.Sprintf("%d B", bytes)
+	}
+}
+
 func runGH(args ...string) error {
 	cmd := exec.Command("gh", args...)
 	cmd.Stdout = os.Stdout
@@ -35,28 +59,76 @@ func runGH(args ...string) error {
 	return cmd.Run()
 }
 
-func collectUploadFiles(target string) ([]string, error) {
+func collectUploadFiles(target string) ([]uploadItem, error) {
 	info, err := os.Stat(target)
 	if err != nil {
 		return nil, err
 	}
 	if !info.IsDir() {
-		return []string{target}, nil
+		return []uploadItem{{path: target, size: info.Size()}}, nil
 	}
 	entries, err := os.ReadDir(target)
 	if err != nil {
 		return nil, err
 	}
-	var files []string
+	var files []uploadItem
 	for _, e := range entries {
-		if !e.IsDir() {
-			files = append(files, filepath.Join(target, e.Name()))
+		if e.IsDir() {
+			continue
 		}
+		fullPath := filepath.Join(target, e.Name())
+		fi, err := os.Stat(fullPath)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, uploadItem{path: fullPath, size: fi.Size()})
 	}
 	if len(files) == 0 {
 		return nil, fmt.Errorf("no files found in directory %s", target)
 	}
 	return files, nil
+}
+
+func uploadFilesWithProgress(tag, repo string, files []uploadItem) error {
+	var totalBytes int64
+	for _, f := range files {
+		totalBytes += f.size
+	}
+
+	fmt.Printf("[UPLOAD] Przygotowano %d plik(ów) (łącznie %s) dla wydania %s w %s.\n",
+		   len(files), formatSize(totalBytes), tag, repo)
+	for i, f := range files {
+		fmt.Printf("  %d. %s (%s)\n", i+1, f.path, formatSize(f.size))
+	}
+
+	fmt.Printf("[UPLOAD] Łączenie z GitHubem i wysyłanie plików...\n")
+	batchStart := time.Now()
+
+	for i, f := range files {
+		fileStart := time.Now()
+		fmt.Printf("[UPLOAD %d/%d] Wysyłanie %s (%s)...\n", i+1, len(files), filepath.Base(f.path), formatSize(f.size))
+
+		args := []string{"release", "upload", tag, f.path, "--repo", repo, "--clobber"}
+		if err := runGH(args...); err != nil {
+			elapsed := time.Since(fileStart).Round(10 * time.Millisecond)
+			return fmt.Errorf("błąd wysyłania %s po %s: %w", filepath.Base(f.path), elapsed, err)
+		}
+
+		elapsed := time.Since(fileStart)
+		secs := elapsed.Seconds()
+		speedInfo := ""
+		if secs > 0.05 {
+			mbPerSec := (float64(f.size) / (1024 * 1024)) / secs
+			speedInfo = fmt.Sprintf(", %.2f MB/s", mbPerSec)
+		}
+		fmt.Printf("[UPLOAD %d/%d OK] Wysłano %s w %s%s\n",
+			   i+1, len(files), filepath.Base(f.path), elapsed.Round(10*time.Millisecond), speedInfo)
+	}
+
+	totalElapsed := time.Since(batchStart).Round(10 * time.Millisecond)
+	fmt.Printf("[RELEASE UPLOAD OK] Wysłano %d plik(ów) (%s) do %s w łącznym czasie %s.\n",
+		   len(files), formatSize(totalBytes), tag, totalElapsed)
+	return nil
 }
 
 func printUsage() {
@@ -127,6 +199,7 @@ func main() {
 	}
 
 	if *viewFlag {
+		fmt.Printf("[VIEW] Pobieranie informacji o wydaniu %s (%s)...\n", tag, *repoFlag)
 		args := []string{"release", "view", tag, "--repo", *repoFlag}
 		if *webFlag {
 			args = append(args, "--web")
@@ -141,6 +214,7 @@ func main() {
 	}
 
 	if !*viewFlag && !*editFlag && *uploadFlag == "" {
+		fmt.Printf("[CREATE] Tworzenie wydania %s w %s...\n", tag, *repoFlag)
 		args := []string{"release", "create", tag, "--repo", *repoFlag}
 		if *titleFlag != "" {
 			args = append(args, "--title", *titleFlag)
@@ -168,6 +242,7 @@ func main() {
 	}
 
 	if *editFlag {
+		fmt.Printf("[EDIT] Aktualizowanie wydania %s w %s...\n", tag, *repoFlag)
 		args := []string{"release", "edit", tag, "--repo", *repoFlag}
 		hasEditField := false
 		if *titleFlag != "" {
@@ -206,12 +281,9 @@ func main() {
 			fmt.Fprintln(os.Stderr, "[RELEASE UPLOAD FAIL]", err)
 			os.Exit(1)
 		}
-		args := []string{"release", "upload", tag, "--repo", *repoFlag, "--clobber"}
-		args = append(args, files...)
-		if err := runGH(args...); err != nil {
+		if err := uploadFilesWithProgress(tag, *repoFlag, files); err != nil {
 			fmt.Fprintln(os.Stderr, "[RELEASE UPLOAD FAIL]", err)
 			os.Exit(1)
 		}
-		fmt.Printf("[RELEASE UPLOAD OK] Uploaded %d file(s) to %s\n", len(files), tag)
 	}
 }
