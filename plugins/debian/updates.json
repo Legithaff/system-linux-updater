@@ -1,0 +1,40 @@
+{
+  "profile": "debian",
+  "osName": "Ubuntu 24.04.5 LTS",
+  "desktopEnv": "KDE",
+  "generated_at": "2026-11-29T14:20:01.009875+00:00",
+  "count": 0,
+  "error": null,
+  "packages": [],
+  "flatpakPackages": [],
+  "logs": [
+    "[STEP:CHECK_UPDATES:apt]",
+    "✓ Found upgradable packages: 0",
+    "[STEP:CHECK_UPDATES:flatpak]",
+    "✓ Flatpak updates available: 0"
+  ],
+  "capabilities": {
+    "hasFlatpak": true
+  },
+  "snapshots": {
+    "tool": "",
+    "installed": false,
+    "configured": false,
+    "device": "",
+    "count": 0
+  },
+  "keepSnapshots": 3,
+  "sources": {
+    "main": true,
+    "contrib": false,
+    "nonFree": false,
+    "nonFreeFirmware": false
+  },
+  "distro": {
+    "distroId": "debian",
+    "family": "debian",
+    "prettyName": "Ubuntu 24.04.5 LTS",
+    "pkgManager": "apt",
+    "packageWebBase": "https://packages.debian.org"
+  }
+}
