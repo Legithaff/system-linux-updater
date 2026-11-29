@@ -203,6 +203,7 @@
                   @click="openPackage(pkg)"
                   x-text="pkg"
                 ></button>
+                <span class=\"badge badge-warning badge-xs font-sans shrink-0\" x-show=\"isCriticalPackage(pkg)\" title=\"Critical package — snapshot recommended\">!</span>
                 <button
                   type="button"
                   class="badge badge-ghost badge-xs font-sans shrink-0"
@@ -394,6 +395,7 @@
         officialPackages: [],
         aurPackages: [],
         flatpakPackages: [],
+        criticalPackages: [],
         pkgDetails: {},
         browserToast: '',
         counts: { official: 0, aur: 0, flatpak: 0 },
@@ -708,12 +710,27 @@
           });
         },
 
+        extractPkgName(rawLine) {
+          return String(rawLine || '').trim().split(/\s+/)[0] || '';
+        },
+
+        isCriticalPackage(rawLine) {
+          const name = this.extractPkgName(rawLine).toLowerCase();
+          if (!name) return false;
+          if (Array.isArray(this.criticalPackages) && this.criticalPackages.some((c) => name === String(c).toLowerCase())) {
+            return true;
+          }
+          const prefixes = ['linux', 'linux-lts', 'linux-zen', 'linux-hardened', 'systemd', 'nvidia', 'glibc'];
+          return prefixes.some((p) => name === p || name.startsWith(p + '-'));
+        },
+
         applyCheckResult(res) {
           if (!res) return;
           this.counts = res.counts || this.counts;
           this.officialPackages = res.officialPackages || [];
           this.aurPackages = res.aurPackages || [];
           this.flatpakPackages = res.flatpakPackages || [];
+          this.criticalPackages = res.criticalPackages || [];
           this.pkgDetails = {};
         },
 

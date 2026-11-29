@@ -8,6 +8,7 @@ verify
 legacy-connector
 slu-release
 MOJA_SCIAGAWKA.txt
+dokumentacja_system_l_updater.md
 
 # Build / cache directories
 build/

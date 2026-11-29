@@ -530,7 +530,7 @@ func (a *App) RunUpdate() error {
 	}
 
 	ctxInfo := config.GetAppContextInfo(keepSnaps)
-	if ctxInfo.Snapshots.Installed && ctxInfo.Snapshots.Configured {
+	if ctxInfo.Snapshots.Installed && ctxInfo.Snapshots.Configured && lastCheck.RecommendedSnapshot {
 		a.emitProgress(25, 2, "Creating snapshot...", true, false)
 		if err := timeshift.CreateSnapshot("Automatic snapshot before update", a.emitLog); err != nil {
 			a.emitLog("[ERROR] " + err.Error())
@@ -544,6 +544,8 @@ func (a *App) RunUpdate() error {
 			a.emitProgress(40, 2, "Error pruning snapshots", false, false)
 			return err
 		}
+	} else if !lastCheck.RecommendedSnapshot {
+		a.emitLog("Skipped snapshot (no critical packages detected).")
 	} else {
 		a.emitLog("Skipped snapshot (no active snapshot configuration or tool).")
 	}

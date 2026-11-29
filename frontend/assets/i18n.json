@@ -15,7 +15,7 @@
     "flatpak": "Flatpak",
     "install": "Zainstaluj",
     "snapshotTitle": "Migawki i automatyczna retencja",
-    "snapshotDesc": "Migawki dla pakietów krytycznych, bezpieczeństwa, systemowych i kluczowych (retencja:",
+    "snapshotDesc": "Migawki tylko dla pakietów krytycznych (np. jądro, sterowniki GPU, systemd, glibc; retencja:",
     "snapshotKeepSuffix": "najnowsze).",
     "snapshotBadge": "Auto • max",
     "snapshotNotConfigured": "Narzędzie migawek nie jest jeszcze skonfigurowane",
@@ -75,7 +75,9 @@
     "sourcesTitle": "Źródła oprogramowania APT i komponenty",
     "sourcesDescPrefix": "Przełącz komponenty repozytoriów Debiana (",
     "sourcesDescSuffix": ") i odśwież listy pakietów.",
-    "saveAndRefreshApt": "Zapisz i odśwież APT"
+    "saveAndRefreshApt": "Zapisz i odśwież APT",
+    "criticalPkgBadge": "Krytyczny",
+    "criticalPkgTooltip": "Pakiet krytyczny — przed aktualizacją zostanie wykonana migawka"
   },
   "en": {
     "check": "Check",
@@ -93,7 +95,7 @@
     "flatpak": "Flatpak",
     "install": "Install",
     "snapshotTitle": "Snapshots & auto retention",
-    "snapshotDesc": "Snapshots for critical, security, system, and core packages (keep:",
+    "snapshotDesc": "Snapshots only for critical packages (e.g. kernel, GPU drivers, systemd, glibc; keep:",
     "snapshotKeepSuffix": "latest).",
     "snapshotBadge": "Auto • max",
     "snapshotNotConfigured": "Snapshot tool is not configured yet",
@@ -153,7 +155,9 @@
     "sourcesTitle": "APT Software Sources & Components",
     "sourcesDescPrefix": "Toggle Debian repository components (",
     "sourcesDescSuffix": ") and refresh package lists.",
-    "saveAndRefreshApt": "Save & Refresh APT"
+    "saveAndRefreshApt": "Save & Refresh APT",
+    "criticalPkgBadge": "Critical",
+    "criticalPkgTooltip": "Critical package — a snapshot will be created before updating"
   },
   "de": {
     "check": "Prüfen",
@@ -171,7 +175,7 @@
     "flatpak": "Flatpak",
     "install": "Installieren",
     "snapshotTitle": "Snapshots & automatische Aufbewahrung",
-    "snapshotDesc": "Snapshots für kritische, Sicherheits-, System- und Kernpakete (Behalten:",
+    "snapshotDesc": "Snapshots nur für kritische Pakete (z. B. Kernel, GPU-Treiber, systemd, glibc; behalten:",
     "snapshotKeepSuffix": "neueste).",
     "snapshotBadge": "Auto • max",
     "snapshotNotConfigured": "Snapshot-Werkzeug ist noch nicht eingerichtet",
@@ -231,7 +235,9 @@
     "sourcesTitle": "APT-Paketquellen & Komponenten",
     "sourcesDescPrefix": "Debian-Repository-Komponenten umschalten (",
     "sourcesDescSuffix": ") und Paketlisten aktualisieren.",
-    "saveAndRefreshApt": "Speichern & APT aktualisieren"
+    "saveAndRefreshApt": "Speichern & APT aktualisieren",
+    "criticalPkgBadge": "Kritisch",
+    "criticalPkgTooltip": "Kritisches Paket — vor dem Update wird ein Snapshot erstellt"
   },
   "es": {
     "check": "Comprobar",
@@ -249,7 +255,7 @@
     "flatpak": "Flatpak",
     "install": "Instalar",
     "snapshotTitle": "Instantáneas y retención automática",
-    "snapshotDesc": "Instantáneas para paquetes críticos, de seguridad, sistema y clave (conservar:",
+    "snapshotDesc": "Instantáneas solo para paquetes críticos (p. ej. kernel, controladores GPU, systemd, glibc; conservar:",
     "snapshotKeepSuffix": "recientes).",
     "snapshotBadge": "Auto • máx",
     "snapshotNotConfigured": "La herramienta de instantáneas aún no está configurada",
@@ -309,7 +315,9 @@
     "sourcesTitle": "Fuentes de software APT y componentes",
     "sourcesDescPrefix": "Activa o desactiva los componentes de repositorios de Debian (",
     "sourcesDescSuffix": ") y actualiza las listas de paquetes.",
-    "saveAndRefreshApt": "Guardar y actualizar APT"
+    "saveAndRefreshApt": "Guardar y actualizar APT",
+    "criticalPkgBadge": "Crítico",
+    "criticalPkgTooltip": "Paquete crítico — se creará una instantánea antes de actualizar"
   },
   "fr": {
     "check": "Vérifier",
@@ -327,7 +335,7 @@
     "flatpak": "Flatpak",
     "install": "Installer",
     "snapshotTitle": "Instantanés et rétention auto",
-    "snapshotDesc": "Instantanés pour paquets critiques, sécurité, système et clés (garder :",
+    "snapshotDesc": "Instantanés uniquement pour les paquets critiques (ex. noyau, pilotes GPU, systemd, glibc ; garder :",
     "snapshotKeepSuffix": "derniers).",
     "snapshotBadge": "Auto • max",
     "snapshotNotConfigured": "L'outil d'instantanés n'est pas encore configuré",
@@ -387,7 +395,9 @@
     "sourcesTitle": "Sources logicielles APT et composants",
     "sourcesDescPrefix": "Activer ou désactiver les composants des dépôts Debian (",
     "sourcesDescSuffix": ") et actualiser les listes de paquets.",
-    "saveAndRefreshApt": "Enregistrer et actualiser APT"
+    "saveAndRefreshApt": "Enregistrer et actualiser APT",
+    "criticalPkgBadge": "Critique",
+    "criticalPkgTooltip": "Paquet critique — un instantané sera créé avant la mise à jour"
   },
   "it": {
     "check": "Controlla",
@@ -405,7 +415,7 @@
     "flatpak": "Flatpak",
     "install": "Installa",
     "snapshotTitle": "Snapshot e conservazione auto",
-    "snapshotDesc": "Snapshot per pacchetti critici, sicurezza, sistema e chiave (conserva:",
+    "snapshotDesc": "Snapshot solo per i pacchetti critici (es. kernel, driver GPU, systemd, glibc; conserva:",
     "snapshotKeepSuffix": "più recenti).",
     "snapshotBadge": "Auto • max",
     "snapshotNotConfigured": "Lo strumento snapshot non è ancora configurato",
@@ -465,6 +475,8 @@
     "sourcesTitle": "Sorgenti software APT e componenti",
     "sourcesDescPrefix": "Attiva o disattiva i componenti dei repository Debian (",
     "sourcesDescSuffix": ") e aggiorna gli elenchi dei pacchetti.",
-    "saveAndRefreshApt": "Salva e aggiorna APT"
+    "saveAndRefreshApt": "Salva e aggiorna APT",
+    "criticalPkgBadge": "Critico",
+    "criticalPkgTooltip": "Pacchetto critico — verrà creata un'istantanea prima dell'aggiornamento"
   }
 }
