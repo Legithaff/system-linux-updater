@@ -21,13 +21,15 @@ Desktop Linux update helper built with Go and Wails v3.
 - Proposed updates list with package details and links.
 - Multi-theme UI (**Dark**, **Dim**, **Light**) and multi-language interface (**PL**, **EN**, **DE**, **ES**, **FR**, **IT**).
 - Live execution logs with copy, clear, and GitHub links.
+- Debian plugin integration (`plugins/debian/`) — working in practice (GUI starts, GPU and mirrors are detected, search works without plugin port connection errors), though 100% full coverage is not yet confirmed.
 
 ## Distribution Support & Testing Status
 
 Full support in the current release (`1.0.0`) is **not guaranteed** across all Linux distributions. Testing is split between the primary environment and partial checks tracked in `bug/` and via `legacy-agent`:
 
 - **Arch Linux** (rolling) — ~100% tested (primary environment: build, runtime, and environment probe).
-- **Ubuntu 24.04.5 LTS (Noble Numbat)** — ~40% tested (partial checks / environment probe; full runtime/GUI support not guaranteed in current release).
+- **Ubuntu 24.04.5 LTS (Noble Numbat)** — ~40% tested (partial checks / environment probe; requires installing `libwebkitgtk-6.0-4` providing `libwebkitgtk-6.0.so.4`, full runtime/GUI support not guaranteed in current release).
+- **Ubuntu 20.04.6 LTS (Focal Fossa)** — unsupported (binary fails to start due to missing `libwebkitgtk-6.0.so.4`, and `libwebkitgtk-6.0-4` is not available in Ubuntu 20.04 repositories).
 - **Fedora release 45 (Forty Five, container / latest)** — ~30% tested (partial checks / environment probe; full support not guaranteed in current release).
 - **openSUSE Tumbleweed (`20261126`)** — ~30% tested (partial checks / environment probe; full support not guaranteed in current release).
 - **Debian 12 (`bookworm`)** — ~25% tested (partial checks / environment probe; older system libraries such as GTK 4.8.3 may block full runtime or build).
@@ -39,6 +41,7 @@ Full support in the current release (`1.0.0`) is **not guaranteed** across all L
 ## Requirements & Runtime Notes
 
 - Requires **GTK 4.10+** and **WebKitGTK 6.0** runtime libraries on the target Linux system (for example `libwebkitgtk-6.0-4` and `libgtk-4-1` on Ubuntu 24.04; `webkitgtk6.0` and `gtk4` on Fedora).
+- **Ubuntu 20.04.6 LTS** will not run the binary because `libwebkitgtk-6.0.so.4` is missing and the `libwebkitgtk-6.0-4` package is not available in Ubuntu 20.04 repositories.
 - Older `glibc` versions or older GTK 4 releases (such as GTK 4.8.3 on Debian 12) can block running prebuilt binaries or building from source. Distribution notes are tracked in `bug/`.
 
 ## Downloads & Documentation
@@ -50,7 +53,7 @@ Full support in the current release (`1.0.0`) is **not guaranteed** across all L
 ## 🔎 Preview
 
 ![System L-Updater preview](docs/system-linux-update-GUI_v100-afterOpen.png)
-
+![System L-Updater preview](docs/system-linux-update-GUI_v100-plugsDebian_afterOpen.png)
 
 ## Installation
 
