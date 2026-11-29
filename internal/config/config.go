@@ -48,6 +48,7 @@ type AppContextInfo struct {
 	Capabilities    Capabilities  `json:"capabilities"`
 	MultilibEnabled bool          `json:"multilibEnabled"`
 	Distro          DistroProfile `json:"distro"`
+	ActivePlugin    *PluginManifest `json:"activePlugin,omitempty"`
 }
 
 type PackageDetail struct {
@@ -275,6 +276,7 @@ func GetAppContextInfo(keepCount int) AppContextInfo {
 	}
 	deName := detectDesktopEnv()
 	snap := DetectSnapshots(keepCount)
+	activePlugin := DetectActivePlugin(distro)
 	return AppContextInfo{
 		OSName:          osName,
 		DesktopEnv:      deName,
@@ -283,6 +285,7 @@ func GetAppContextInfo(keepCount int) AppContextInfo {
 		Capabilities:    DetectCapabilities(),
 		MultilibEnabled: IsMultilibEnabled(),
 		Distro:          distro,
+		ActivePlugin:    activePlugin,
 	}
 }
 

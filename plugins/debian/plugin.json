@@ -1,0 +1,9 @@
+{
+  "id": "debian",
+  "name": "Debian Updater Overlay",
+  "badge": "debian-plugin",
+  "families": ["debian"],
+  "distros": ["debian"],
+  "entryHtml": "index.html",
+  "backendCmd": "main_deb.py"
+}

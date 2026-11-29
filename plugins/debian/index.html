@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="author" content="eThaffu" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System L-Updater — Debian</title>
+  <link rel="icon" type="image/png" href="/assets/tray-icon.png" />
+  <link rel="stylesheet" href="/assets/app.css" />
+  <script defer src="/assets/alpine.min.js"></script>
+</head>
+<body class="min-h-screen bg-base-200 text-base-content p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-4" x-data="debianUpdaterApp()" x-init="init()">
+
+    <!-- Header: 2 columns (left brand, right two stacked right-aligned rows) -->
+    <div class="bg-base-100 rounded-2xl shadow-md border border-base-300/60" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 16px 20px;">
+      <!-- Left column -->
+      <div style="display: flex; align-items: center; gap: 14px; flex-shrink: 0;">
+       <img src="/assets/tray-icon.png" alt="Updater" class="w-10 h-10 rounded-xl shadow shrink-0" />
+        <div class="leading-tight space-y-0.5">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <h1 class="text-lg font-bold tracking-tight whitespace-nowrap" x-text="appTitle">System L-Updater</h1>
+            <span class="badge badge-info badge-sm font-mono whitespace-nowrap">debian-plugin</span>
+            <span class="badge badge-success badge-sm font-mono whitespace-nowrap" x-show="tools.gpuDriverEnabled">✓ GPU</span>
+          </div>
+          <p class="text-xs opacity-75 whitespace-nowrap" x-text="osLine()"></p>
+          <p class="text-xs opacity-65 whitespace-nowrap" x-text="snapshotLine()"></p>
+        </div>
+      </div>
+
+      <!-- Right column: Row 1 + Row 2 -->
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: 1; min-width: 0;">
+        <!-- Row 1: Language, Theme, Check, Run Update -->
+        <div style="display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 12px;">
+          <select
+            class="select select-sm select-bordered cursor-pointer shrink-0"
+            style="width: 84px; min-width: 84px; flex: 0 0 84px;"
+            x-model="lang"
+            @change="changeLang()"
+            :disabled="running"
+          >
+            <option value="en">EN</option>
+            <option value="pl">PL</option>
+            <option value="de">DE</option>
+            <option value="es">ES</option>
+            <option value="fr">FR</option>
+            <option value="it">IT</option>
+          </select>
+
+          <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: 6px;">
+            <span class="text-xs opacity-75 whitespace-nowrap" x-text="t('themeLabel') + ':'"></span>
+            <select
+              class="select select-sm select-bordered cursor-pointer shrink-0"
+              style="width: 112px; min-width: 112px; flex: 0 0 112px;"
+              x-model="theme"
+              @change="changeTheme()"
+              :disabled="running"
+            >
+              <option value="dark" x-text="t('themeDark')"></option>
+              <option value="dim" x-text="t('themeDim')"></option>
+              <option value="light" x-text="t('themeLight')"></option>
+            </select>
+          </div>
+
+          <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: 8px;">
+            <button
+              class="btn btn-sm btn-outline whitespace-nowrap cursor-pointer shrink-0"
+              @click="checkUpdates()"
+              :disabled="running"
+              x-text="t('check')"
+            ></button>
+
+            <button
+              class="btn btn-sm btn-primary whitespace-nowrap cursor-pointer shrink-0"
+              @click="startUpdate()"
+              :disabled="running"
+            >
+              <span class="loading loading-spinner loading-xs" x-show="running"></span>
+              <span x-text="running ? t('updating') : t('runUpdate')"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Tools + GPU driver selector on its own line in right column -->
+        <div style="display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 16px;">
+          <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            <span class="text-xs opacity-75 whitespace-nowrap" x-text="t('toolsLabel') + ':'"></span>
+            <select
+              class="select select-sm select-bordered cursor-pointer shrink-0"
+              style="width: 240px; min-width: 240px; flex: 0 0 240px;"
+              @change="handleToolSelect($event)"
+              :disabled="running"
+            >
+              <option value="" selected disabled x-text="t('selectTool')"></option>
+              <option value="mirrors" x-text="t('toolMirrors')"></option>
+              <option value="sources" x-text="t('toolSources')"></option>
+              <option value="gpu_toggle" x-text="(tools.gpuDriverEnabled ? '✓ ' : '○ ') + t('toolGpuDriver')"></option>
+            </select>
+          </div>
+
+          <div style="display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;" x-show="tools.gpuDriverEnabled" x-transition>
+            <span class="text-xs text-success font-semibold whitespace-nowrap" x-text="'✓ ' + t('driverVersionLabel') + ':'"></span>
+            <select
+              class="select select-sm select-bordered select-success cursor-pointer font-mono text-xs shrink-0"
+              style="width: 270px; min-width: 270px; flex: 0 0 270px;"
+              x-model="tools.gpuDriverVersion"
+              @change="saveToolSettings()"
+              :disabled="running"
+            >
+              <template x-for="ver in availableGpuVersions" :key="ver.id">
+                <option :value="ver.id" x-text="ver.label"></option>
+              </template>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sources & Repo Components Bar (opened from Tools -> Sources) -->
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="sourcesPanelOpen" x-transition>
+      <div class="card-body py-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold text-sm" x-text="t('sourcesTitle')"></div>
+            <p class="text-xs opacity-70">
+              <span x-text="t('sourcesDescPrefix')"></span><code class="font-mono">contrib</code>, <code class="font-mono">non-free</code>, <code class="font-mono">non-free-firmware</code><span x-text="t('sourcesDescSuffix')"></span>
+            </p>
+          </div>
+          <button class="btn btn-xs btn-ghost cursor-pointer" @click="sourcesPanelOpen = false">✕</button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;" class="text-xs">
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <label class="label cursor-pointer gap-2 bg-base-200 px-3 py-2 rounded-xl">
+              <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" x-model="sources.main" disabled />
+              <span class="font-mono">main</span>
+            </label>
+            <label class="label cursor-pointer gap-2 bg-base-200 px-3 py-2 rounded-xl">
+              <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" x-model="sources.contrib" />
+              <span class="font-mono">contrib</span>
+            </label>
+            <label class="label cursor-pointer gap-2 bg-base-200 px-3 py-2 rounded-xl">
+              <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" x-model="sources.nonFree" />
+              <span class="font-mono">non-free</span>
+            </label>
+            <label class="label cursor-pointer gap-2 bg-base-200 px-3 py-2 rounded-xl">
+              <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" x-model="sources.nonFreeFirmware" />
+              <span class="font-mono">non-free-firmware</span>
+            </label>
+          </div>
+
+          <button
+            class="btn btn-xs btn-primary cursor-pointer shrink-0"
+            @click="applySourcesConfig()"
+            :disabled="running"
+            x-text="t('saveAndRefreshApt')"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Browser toast -->
+    <div class="alert alert-info shadow-md py-3" x-show="browserToast" x-transition>
+      <span class="text-xs font-medium" x-text="browserToast"></span>
+    </div>
+
+    <!-- Static preview notice -->
+    <div class="alert alert-warning shadow-md py-3" x-show="standaloneMode" x-transition>
+      <span class="text-xs font-medium">
+        Static preview mode (no local plugin server running). Reading from <code>updates.json</code>.
+      </span>
+    </div>
+
+    <!-- Completion banner -->
+    <div class="bg-success text-success-content rounded-2xl p-4 shadow-md border border-success/40 flex items-center gap-3" x-show="completionBanner" x-transition>
+      <div class="w-10 h-10 rounded-xl bg-success-content/20 flex items-center justify-center font-bold text-lg shrink-0">✓</div>
+      <div>
+        <div class="font-bold text-sm" x-text="t('doneTitle')"></div>
+        <div class="text-xs opacity-90 mt-0.5" x-text="t('doneDesc')"></div>
+      </div>
+    </div>
+
+    <!-- Update counters (always 2 columns side by side) -->
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+      <div class="stat bg-base-100 rounded-2xl shadow border border-base-300/60">
+        <div class="stat-title" x-text="t('official')"></div>
+        <div class="stat-value text-primary" x-text="counts.official">0</div>
+        <div class="stat-desc" x-text="officialManagerLabel()"></div>
+      </div>
+
+      <div class="stat bg-base-100 rounded-2xl shadow border border-base-300/60" x-show="capabilities.hasFlatpak || flatpakPackages.length > 0">
+        <div class="stat-title" x-text="t('flatpak')"></div>
+        <div class="stat-value text-accent" x-text="counts.flatpak">0</div>
+        <div class="stat-desc">flatpak</div>
+      </div>
+    </div>
+
+    <!-- Snapshot card -->
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="snapshots.installed" x-transition>
+      <div class="card-body py-4 flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1" x-show="snapshots.configured">
+          <div class="font-semibold flex items-center gap-2">
+            <span x-text="t('snapshotTitle')"></span>
+            <span class="badge badge-info badge-sm" x-text="t('snapshotBadge') + ' ' + keepSnapshots"></span>
+          </div>
+          <p class="text-xs opacity-75" x-text="t('snapshotDesc') + ' ' + keepSnapshots + ' ' + t('snapshotKeepSuffix')"></p>
+        </div>
+
+        <div class="space-y-1" x-show="!snapshots.configured">
+          <div class="font-semibold flex items-center gap-2 text-warning">
+            <span x-text="t('snapshotNotConfigured')"></span>
+          </div>
+          <p class="text-xs opacity-80" x-text="snapshots.device || 'Timeshift'"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress and steps -->
+  <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl">
+    <div class="card-body space-y-3.5">
+      <div class="flex items-center justify-between text-sm font-medium">
+        <span class="flex items-center gap-2">
+          <span class="loading loading-dots loading-sm text-primary" x-show="running"></span>
+          <span x-text="displayStatus()"></span>
+        </span>
+        <span class="badge badge-neutral font-mono" x-text="progress + '%'">0%</span>
+      </div>
+
+      <progress
+        class="progress progress-primary w-full transition-all duration-300"
+        style="height: 14px;"
+        :value="progress"
+        max="100"
+      ></progress>
+
+      <ul class="steps steps-vertical sm:steps-horizontal w-full text-xs pt-1">
+        <li class="step" :class="step >= 1 ? 'step-primary' : ''" x-text="t('stepCheck')"></li>
+        <li class="step" x-show="snapshots.installed && snapshots.configured" :class="step >= 2 ? 'step-primary' : ''" x-text="t('stepSnapshot') + ' ' + keepSnapshots + ')'"></li>
+        <li class="step" :class="step >= 3 ? 'step-primary' : ''" x-text="t('stepUpdate')"></li>
+        <li class="step" :class="step >= 4 ? 'step-primary' : ''" x-text="t('stepClean')"></li>
+      </ul>
+    </div>
+  </div>
+
+    <!-- Proposed updates -->
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl" x-show="officialPackages.length > 0 || flatpakPackages.length > 0" x-transition>
+      <div class="card-body p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-sm" x-text="t('proposedUpdates')"></span>
+          <span class="text-xs opacity-60" x-text="t('pkgHint')"></span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;" class="text-xs font-mono">
+          <!-- APT packages -->
+          <div class="bg-base-200 p-3 rounded-xl overflow-y-auto space-y-1 max-h-64">
+            <div class="font-sans font-semibold mb-1.5 text-primary" x-text="t('official') + ' (apt)'"></div>
+            <template x-for="pkg in officialPackages" :key="pkg">
+              <div
+                class="w-full flex items-center justify-between gap-2 py-0.5 px-1 rounded hover:bg-base-300/60"
+                :title="tooltipFor(pkg, 'official')"
+                @mouseenter="prefetchDetail(pkg)"
+              >
+                <button
+                  type="button"
+                  class="flex-1 min-w-0 text-left truncate underline decoration-primary/50 cursor-pointer"
+                  @click="openPackage(pkg)"
+                  x-text="pkg"
+                ></button>
+                <button
+                  type="button"
+                  class="badge badge-ghost badge-xs font-sans shrink-0 cursor-pointer"
+                  :title="arrowTooltipFor(pkg, 'official')"
+                  @click.stop="openPackage(pkg)"
+                >↗</button>
+              </div>
+            </template>
+            <div class="opacity-50 font-sans" x-show="officialPackages.length === 0">-</div>
+          </div>
+
+          <!-- Flatpak packages -->
+          <div class="bg-base-200 p-3 rounded-xl overflow-y-auto space-y-1 max-h-64">
+            <div class="font-sans font-semibold mb-1.5 text-accent" x-text="t('flatpak')"></div>
+            <template x-for="pkg in flatpakPackages" :key="pkg">
+              <div
+                class="py-0.5 px-1 truncate opacity-90"
+                :title="tooltipFor(pkg, 'flatpak')"
+                x-text="pkg"
+              ></div>
+            </template>
+            <div class="opacity-50 font-sans" x-show="flatpakPackages.length === 0">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl">
+      <div class="card-body p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs uppercase tracking-wider font-semibold opacity-70" x-text="t('logsTitle')"></span>
+            <span class="badge badge-success badge-sm" x-show="copiedNotice" x-transition x-text="t('copied')"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="btn btn-xs btn-outline cursor-pointer" @click="logsExpanded = !logsExpanded" x-text="logsExpanded ? t('collapseLogs') : t('expandLogs')"></button>
+            <button class="btn btn-xs btn-outline cursor-pointer" @click="copyLogs()" x-text="t('copyLogs')"></button>
+            <a
+              class="btn btn-xs btn-outline cursor-pointer"
+              href="https://github.com/eThaffu/system-linux-updater"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="https://github.com/eThaffu/system-linux-updater"
+            >GitHub ↗</a>
+            <button class="btn btn-xs btn-ghost cursor-pointer" @click="logEntries = []" x-text="t('clearLogs')"></button>
+          </div>
+        </div>
+
+        <div id="logBox" class="bg-base-200/80 rounded-xl p-3 mt-3 text-xs font-mono max-h-64 overflow-y-auto space-y-1.5" x-show="logsExpanded" x-transition>
+          <div class="opacity-60 font-sans" x-show="logEntries.length === 0" x-text="t('ready')"></div>
+          <template x-for="(entry, idx) in logEntries" :key="idx">
+            <div>
+              <template x-if="entry.kind === 'section'">
+                <div class="pt-2 pb-1 first:pt-0">
+                  <span class="badge badge-primary badge-outline badge-sm font-sans font-semibold" x-text="entry.text"></span>
+                </div>
+              </template>
+              <template x-if="entry.kind === 'error'">
+                <div class="text-error font-semibold" x-text="entry.text"></div>
+              </template>
+              <template x-if="entry.kind === 'ok'">
+                <div class="text-success font-semibold" x-text="entry.text"></div>
+              </template>
+              <template x-if="entry.kind === 'meta'">
+                <div class="text-info" x-text="entry.text"></div>
+              </template>
+              <template x-if="entry.kind === 'line'">
+                <div class="opacity-90 leading-relaxed" x-text="entry.text"></div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function debianUpdaterApp() {
+      return {
+        translations: {},
+        lang: localStorage.getItem('slu_deb_lang') || 'en',
+        theme: localStorage.getItem('slu_deb_theme') || 'dark',
+        appTitle: 'System L-Updater',
+        osName: 'Debian GNU/Linux 12 (bookworm)',
+        desktopEnv: 'Desktop',
+        keepSnapshots: 3,
+        snapshots: { tool: '', installed: false, configured: false, device: '' },
+        capabilities: { hasFlatpak: false },
+        distro: {
+          distroId: 'debian',
+          family: 'debian',
+          prettyName: 'Debian GNU/Linux 12 (bookworm)',
+          pkgManager: 'apt',
+          packageWebBase: 'https://packages.debian.org',
+        },
+        running: false,
+        progress: 0,
+        step: 0,
+        statusText: '',
+        officialPackages: [],
+        flatpakPackages: [],
+        pkgDetails: {},
+        browserToast: '',
+        standaloneMode: window.location.protocol === 'file:',
+        counts: { official: 0, flatpak: 0 },
+        logEntries: [],
+        logsExpanded: true,
+        completionBanner: false,
+        copiedNotice: false,
+
+        sourcesPanelOpen: false,
+        sources: {
+          main: true,
+          contrib: false,
+          nonFree: false,
+          nonFreeFirmware: false,
+        },
+        tools: {
+          gpuDriverEnabled: localStorage.getItem('slu_deb_gpu_enabled') === '1',
+          gpuDriverVersion: localStorage.getItem('slu_deb_gpu_version') || 'auto',
+        },
+        availableGpuVersions: [
+          { id: 'auto', label: 'auto (recommended)' },
+          { id: 'nvidia-driver', label: 'nvidia-driver (stable)' },
+          { id: 'nvidia-open-kernel-dkms', label: 'nvidia-open-kernel-dkms' },
+          { id: 'mesa-vulkan-drivers', label: 'mesa-vulkan-drivers (AMD/Intel)' },
+        ],
+
+        t(key) {
+          const pack = this.translations[this.lang] || this.translations['en'] || {};
+          return pack[key] || key;
+        },
+
+        officialManagerLabel() {
+          const mgr = String(this.distro?.pkgManager || '').trim();
+          return mgr || this.t('officialPkgManagerDesc');
+        },
+
+        osLine() {
+          return `${this.osName} • ${this.desktopEnv}`;
+        },
+
+        snapshotLine() {
+          if (!this.snapshots.installed) return this.t('noSnapshotsShort');
+          const toolLabel = this.snapshots.tool === 'snapper' ? 'Snapper' : 'Timeshift';
+          return `${toolLabel} (${this.keepSnapshots} ${this.t('snapshotsShortSuffix')})`;
+        },
+
+        displayStatus() {
+          const raw = String(this.statusText || '').trim();
+          if (!raw || raw === 'Ready') return this.t('ready');
+          if (raw.toLowerCase().includes('checking')) {
+            return this.t('checkingUpdates');
+          }
+          return raw;
+        },
+
+        applyTheme(newTheme) {
+          if (!['dark', 'dim', 'light'].includes(newTheme)) return;
+          this.theme = newTheme;
+          localStorage.setItem('slu_deb_theme', newTheme);
+          document.documentElement.setAttribute('data-theme', newTheme);
+        },
+
+        changeTheme() {
+          this.applyTheme(this.theme);
+        },
+
+        changeLang() {
+          localStorage.setItem('slu_deb_lang', this.lang);
+          document.documentElement.setAttribute('lang', this.lang);
+        },
+
+        saveToolSettings() {
+          localStorage.setItem('slu_deb_gpu_enabled', this.tools.gpuDriverEnabled ? '1' : '0');
+          localStorage.setItem('slu_deb_gpu_version', this.tools.gpuDriverVersion);
+        },
+
+        async handleToolSelect(event) {
+          const action = event.target.value;
+          event.target.value = '';
+          if (!action) return;
+
+          if (action === 'gpu_toggle') {
+            this.tools.gpuDriverEnabled = !this.tools.gpuDriverEnabled;
+            this.saveToolSettings();
+            if (this.tools.gpuDriverEnabled) {
+              this.pushLog(`✓ Discrete GPU driver enabled (${this.tools.gpuDriverVersion})`);
+              await this.detectGpuVersions();
+            } else {
+              this.pushLog(':: Discrete GPU driver disabled');
+            }
+            return;
+          }
+
+          if (action === 'sources') {
+            this.sourcesPanelOpen = !this.sourcesPanelOpen;
+            return;
+          }
+
+          if (action === 'mirrors') {
+            await this.findMirrors();
+          }
+        },
+
+        async detectGpuVersions() {
+          if (this.standaloneMode) return;
+          try {
+            const resp = await fetch('/api/gpu-candidates');
+            if (resp.ok) {
+              const data = await resp.json();
+              if (Array.isArray(data.candidates) && data.candidates.length > 0) {
+                this.availableGpuVersions = data.candidates;
+              }
+              if (Array.isArray(data.logs)) {
+                data.logs.forEach((l) => this.pushLog(l));
+              }
+            }
+          } catch (_) {}
+        },
+
+        async findMirrors() {
+          if (this.standaloneMode) {
+            this.pushLog('[ERROR] Local plugin server is not running.');
+            return;
+          }
+          this.running = true;
+          this.progress = 30;
+          this.statusText = 'Searching Debian mirrors...';
+          this.pushLog('[STEP:REFRESH_REPOS:mirrors]');
+          try {
+            const resp = await fetch('/api/mirrors', { method: 'POST' });
+            const data = await resp.json();
+            this.applyPayload(data);
+            this.progress = 100;
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.running = false;
+            this.statusText = this.t('ready');
+          }
+        },
+
+        async applySourcesConfig() {
+          if (this.standaloneMode) {
+            this.pushLog('[ERROR] Local plugin server is not running.');
+            return;
+          }
+          this.running = true;
+          this.progress = 25;
+          this.statusText = 'Updating APT sources...';
+          this.pushLog('[STEP:REFRESH_DB:sources]');
+          try {
+            const resp = await fetch('/api/sources', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ components: this.sources }),
+            });
+            const data = await resp.json();
+            this.applyPayload(data);
+            this.sourcesPanelOpen = false;
+            this.progress = 100;
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.running = false;
+            this.statusText = this.t('ready');
+          }
+        },
+
+        packagePageURL(rawLine) {
+          const d = this.pkgDetails[rawLine];
+          if (d && d.url) return d.url;
+          const pkgName = String(rawLine || '').trim().split(/\s+/)[0] || '';
+          if (!pkgName) return '';
+          return `https://packages.debian.org/search?keywords=${encodeURIComponent(pkgName)}`;
+        },
+
+        tooltipFor(rawLine, source = 'official') {
+          const d = this.pkgDetails[rawLine];
+          const header = d && d.versionInfo ? d.versionInfo : rawLine;
+          const kind = source === 'flatpak' ? 'Flatpak' : `${this.t('official')} (${this.officialManagerLabel()})`;
+          const desc = (d && d.description) ? d.description : this.t('pkgFallbackDesc');
+          if (source === 'flatpak') return `${header}   |   ${kind}\n${desc}`;
+          return `${header}   |   ${kind}\n${desc}\n${this.packagePageURL(rawLine)}`;
+        },
+
+        arrowTooltipFor(rawLine) {
+          return `${this.t('openInBrowser')} (${this.packagePageURL(rawLine)})`;
+        },
+
+        async prefetchDetail(rawLine) {
+          if (this.pkgDetails[rawLine] || this.standaloneMode) return;
+          try {
+            const resp = await fetch(`/api/package?name=${encodeURIComponent(rawLine)}`);
+            if (resp.ok) {
+              const d = await resp.json();
+              if (d) this.pkgDetails[rawLine] = d;
+            }
+          } catch (_) {}
+        },
+
+        openPackage(rawLine) {
+          const url = this.packagePageURL(rawLine);
+          if (!url) return;
+          this.browserToast = `${this.t('openingInBrowser')} ${url}`;
+          setTimeout(() => { this.browserToast = ''; }, 3000);
+          window.open(url, '_blank', 'noopener,noreferrer');
+        },
+
+        async copyLogs() {
+          const text = this.logEntries.map((e) => e.text).join('\n');
+          if (!text) return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            }
+            this.copiedNotice = true;
+            setTimeout(() => { this.copiedNotice = false; }, 2000);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          }
+        },
+
+        translateLogLine(rawLine) {
+          const line = String(rawLine || '').trim();
+          if (!line) return '';
+
+          const stepMatch = line.match(/^\[STEP:([A-Z0-9_]+)(?::([^\]]+))?\]$/);
+          if (stepMatch) {
+            const code = stepMatch[1];
+            const tool = stepMatch[2] ? ` (${stepMatch[2]})` : '';
+            const map = {
+              REFRESH_DB: 'logRefreshingDb',
+              CHECK_UPDATES: 'logCheckingUpdatesCmd',
+              REFRESH_REPOS: 'logRefreshingRepos',
+              UPDATE_OFFICIAL: 'logUpdatingOfficial',
+              UPDATE_SYSTEM: 'logUpdatingSystem',
+              UPDATE_AUR: 'logUpdatingAur',
+              UPDATE_FLATPAK: 'logUpdatingFlatpak',
+              CLEANUP: 'logCleaningSystem',
+            };
+            const key = map[code];
+            const label = key ? this.t(key) : code;
+            return `=== ${label}${tool} ===`;
+          }
+
+          const dlMatch = line.match(/^downloading\s+([^\s.]+)(?:\.\.\.(.*))?$/i);
+          if (dlMatch) {
+            const target = dlMatch[1];
+            const rest = (dlMatch[2] || '').trim();
+            return `${this.t('logDownloading')} ${target}...${rest ? ' ' + rest : ''}`;
+          }
+
+          return line;
+        },
+
+        classifyLog(rawLine) {
+          const line = this.translateLogLine(rawLine);
+          if (!line) return null;
+          if (line.startsWith('===') && line.endsWith('===')) {
+            return { kind: 'section', text: line.replace(/^=+\s*|\s*=+$/g, '').trim() };
+          }
+          if (line.startsWith('[ERROR]') || line.toLowerCase().includes('error')) {
+            return { kind: 'error', text: line };
+          }
+          if (line.startsWith('✓')) return { kind: 'ok', text: line };
+          if (line.startsWith('::') || line.startsWith('🔐')) return { kind: 'meta', text: line };
+          return { kind: 'line', text: line };
+        },
+
+        pushLog(rawLine) {
+          const item = this.classifyLog(rawLine);
+          if (!item) return;
+          this.logEntries.push(item);
+          this.$nextTick(() => {
+            const box = document.getElementById('logBox');
+            if (box) box.scrollTop = box.scrollHeight;
+          });
+        },
+
+        applyPayload(data) {
+          if (!data) return;
+          if (data.osName) this.osName = data.osName;
+          if (data.desktopEnv) this.desktopEnv = data.desktopEnv;
+          if (data.snapshots) this.snapshots = data.snapshots;
+          if (data.capabilities) this.capabilities = data.capabilities;
+          if (data.distro) this.distro = { ...this.distro, ...data.distro };
+          if (data.sources) this.sources = { ...this.sources, ...data.sources };
+          if (data.keepSnapshots) this.keepSnapshots = data.keepSnapshots;
+
+          const pkgs = Array.isArray(data.packages) ? data.packages : [];
+          this.officialPackages = pkgs.map((p) =>
+            typeof p === 'string'
+              ? p
+              : `${p.name}  ${p.current_version || '?'} -> ${p.new_version || '?'}`
+          );
+          pkgs.forEach((p) => {
+            if (p && typeof p === 'object' && p.name) {
+              const label = `${p.name}  ${p.current_version || '?'} -> ${p.new_version || '?'}`;
+              this.pkgDetails[label] = {
+                versionInfo: `${p.name} (${p.arch || 'amd64'}): ${p.current_version || '?'} -> ${p.new_version || '?'}`,
+                description: p.description || this.t('pkgFallbackDesc'),
+                url: `https://packages.debian.org/search?keywords=${encodeURIComponent(p.name)}`,
+              };
+            }
+          });
+
+          this.flatpakPackages = Array.isArray(data.flatpakPackages) ? data.flatpakPackages : [];
+          this.counts = {
+            official: this.officialPackages.length,
+            flatpak: this.flatpakPackages.length,
+          };
+
+          if (Array.isArray(data.logs)) {
+            data.logs.forEach((line) => this.pushLog(line));
+          }
+          if (data.error) {
+            this.pushLog('[ERROR] ' + data.error);
+          }
+        },
+
+        async loadTranslations() {
+          try {
+            const resp = await fetch('/assets/i18n.json');
+            if (resp.ok) {
+              this.translations = await resp.json();
+            }
+          } catch (_) {}
+        },
+
+        async init() {
+          this.applyTheme(this.theme);
+          document.documentElement.setAttribute('lang', this.lang);
+          await this.loadTranslations();
+
+          if (!this.standaloneMode) {
+            try {
+              const resp = await fetch('/api/init');
+              if (resp.ok) {
+                const initData = await resp.json();
+                this.applyPayload(initData);
+                this.statusText = this.t('ready');
+                if (this.tools.gpuDriverEnabled) {
+                  await this.detectGpuVersions();
+                }
+                return;
+              }
+            } catch (_) {}
+          }
+
+          try {
+            const resp = await fetch('./updates.json');
+            if (resp.ok) {
+              const data = await resp.json();
+              this.applyPayload(data);
+              this.pushLog(`✓ updates.json (${this.counts.official})`);
+            }
+          } catch (_) {}
+          this.statusText = this.t('ready');
+        },
+
+        async checkUpdates() {
+          if (this.standaloneMode) {
+            this.pushLog('[ERROR] Local plugin server is not running.');
+            return;
+          }
+          this.running = true;
+          this.completionBanner = false;
+          this.progress = 20;
+          this.step = 1;
+          this.statusText = this.t('checkingUpdates');
+          this.pushLog('[STEP:CHECK_UPDATES:apt]');
+
+          try {
+            const resp = await fetch('/api/check', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                gpuDriverEnabled: this.tools.gpuDriverEnabled,
+                gpuDriverVersion: this.tools.gpuDriverVersion,
+              }),
+            });
+            const data = await resp.json();
+            this.applyPayload(data);
+            this.progress = 100;
+            this.statusText = this.t('ready');
+            this.pushLog(`✓ ${this.t('logCheckedSummary')} ${this.counts.official}`);
+          } catch (err) {
+            this.statusText = String(err);
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.running = false;
+          }
+        },
+
+        async startUpdate() {
+          if (this.standaloneMode) {
+            this.pushLog('[ERROR] Local plugin server is not running.');
+            return;
+          }
+          this.running = true;
+          this.completionBanner = false;
+          this.logEntries = [];
+          this.progress = 10;
+          this.step = 1;
+          this.statusText = this.t('updating');
+
+          try {
+            const resp = await fetch('/api/update', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                gpuDriverEnabled: this.tools.gpuDriverEnabled,
+                gpuDriverVersion: this.tools.gpuDriverVersion,
+              }),
+            });
+            const data = await resp.json();
+            this.applyPayload(data);
+            this.step = 4;
+            this.progress = 100;
+            if (!data.error) {
+              this.completionBanner = true;
+            }
+            this.statusText = this.t('ready');
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
+          } finally {
+            this.running = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>

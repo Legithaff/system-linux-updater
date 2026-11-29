@@ -65,7 +65,17 @@
     "logCleaningSystem": "Czyszczenie cache i niepotrzebnych pakietów",
     "logCheckingUpdatesCmd": "Sprawdzanie aktualizacji",
     "logRefreshingRepos": "Odświeżanie repozytoriów",
-    "openInBrowser": "Otwórz stronę w przeglądarce"
+    "openInBrowser": "Otwórz stronę w przeglądarce",
+    "toolsLabel": "Narzędzia",
+    "selectTool": "Wybierz narzędzie...",
+    "toolMirrors": "Znajdź / testuj lustra",
+    "toolSources": "Źródła (contrib / non-free)",
+    "toolGpuDriver": "Sterownik GPU",
+    "driverVersionLabel": "Wersja sterownika",
+    "sourcesTitle": "Źródła oprogramowania APT i komponenty",
+    "sourcesDescPrefix": "Przełącz komponenty repozytoriów Debiana (",
+    "sourcesDescSuffix": ") i odśwież listy pakietów.",
+    "saveAndRefreshApt": "Zapisz i odśwież APT"
   },
   "en": {
     "check": "Check",
@@ -133,7 +143,17 @@
     "logCleaningSystem": "Cleaning cache and unused packages",
     "logCheckingUpdatesCmd": "Checking for updates",
     "logRefreshingRepos": "Refreshing repositories",
-    "openInBrowser": "Open page in browser"
+    "openInBrowser": "Open page in browser",
+    "toolsLabel": "Tools",
+    "selectTool": "Select tool...",
+    "toolMirrors": "Find / test mirrors",
+    "toolSources": "Sources (contrib / non-free)",
+    "toolGpuDriver": "Discrete GPU driver",
+    "driverVersionLabel": "Driver version",
+    "sourcesTitle": "APT Software Sources & Components",
+    "sourcesDescPrefix": "Toggle Debian repository components (",
+    "sourcesDescSuffix": ") and refresh package lists.",
+    "saveAndRefreshApt": "Save & Refresh APT"
   },
   "de": {
     "check": "Prüfen",
@@ -201,7 +221,17 @@
     "logCleaningSystem": "Cache und ungenutzte Pakete werden bereinigt",
     "logCheckingUpdatesCmd": "Suche nach Aktualisierungen",
     "logRefreshingRepos": "Paketquellen werden aktualisiert",
-    "openInBrowser": "Seite im Browser öffnen"
+    "openInBrowser": "Seite im Browser öffnen",
+    "toolsLabel": "Werkzeuge",
+    "selectTool": "Werkzeug wählen...",
+    "toolMirrors": "Spiegelserver suchen / testen",
+    "toolSources": "Quellen (contrib / non-free)",
+    "toolGpuDriver": "Dedizierter GPU-Treiber",
+    "driverVersionLabel": "Treiberversion",
+    "sourcesTitle": "APT-Paketquellen & Komponenten",
+    "sourcesDescPrefix": "Debian-Repository-Komponenten umschalten (",
+    "sourcesDescSuffix": ") und Paketlisten aktualisieren.",
+    "saveAndRefreshApt": "Speichern & APT aktualisieren"
   },
   "es": {
     "check": "Comprobar",
@@ -269,7 +299,17 @@
     "logCleaningSystem": "Limpiando caché y paquetes sin uso",
     "logCheckingUpdatesCmd": "Comprobando actualizaciones",
     "logRefreshingRepos": "Actualizando repositorios",
-    "openInBrowser": "Abrir página en el navegador"
+    "openInBrowser": "Abrir página en el navegador",
+    "toolsLabel": "Herramientas",
+    "selectTool": "Seleccionar herramienta...",
+    "toolMirrors": "Buscar / probar réplicas",
+    "toolSources": "Fuentes (contrib / non-free)",
+    "toolGpuDriver": "Controlador GPU dedicado",
+    "driverVersionLabel": "Versión del controlador",
+    "sourcesTitle": "Fuentes de software APT y componentes",
+    "sourcesDescPrefix": "Activa o desactiva los componentes de repositorios de Debian (",
+    "sourcesDescSuffix": ") y actualiza las listas de paquetes.",
+    "saveAndRefreshApt": "Guardar y actualizar APT"
   },
   "fr": {
     "check": "Vérifier",
@@ -337,7 +377,17 @@
     "logCleaningSystem": "Nettoyage du cache et des paquets inutilisés",
     "logCheckingUpdatesCmd": "Vérification des mises à jour",
     "logRefreshingRepos": "Actualisation des dépôts",
-    "openInBrowser": "Ouvrir la page dans le navigateur"
+    "openInBrowser": "Ouvrir la page dans le navigateur",
+    "toolsLabel": "Outils",
+    "selectTool": "Choisir un outil...",
+    "toolMirrors": "Rechercher / tester les miroirs",
+    "toolSources": "Sources (contrib / non-free)",
+    "toolGpuDriver": "Pilote GPU dédié",
+    "driverVersionLabel": "Version du pilote",
+    "sourcesTitle": "Sources logicielles APT et composants",
+    "sourcesDescPrefix": "Activer ou désactiver les composants des dépôts Debian (",
+    "sourcesDescSuffix": ") et actualiser les listes de paquets.",
+    "saveAndRefreshApt": "Enregistrer et actualiser APT"
   },
   "it": {
     "check": "Controlla",
@@ -405,6 +455,16 @@
     "logCleaningSystem": "Pulizia cache e pacchetti inutilizzati",
     "logCheckingUpdatesCmd": "Controllo aggiornamenti",
     "logRefreshingRepos": "Aggiornamento repository",
-    "openInBrowser": "Apri pagina nel browser"
+    "openInBrowser": "Apri pagina nel browser",
+    "toolsLabel": "Strumenti",
+    "selectTool": "Seleziona strumento...",
+    "toolMirrors": "Trova / testa mirror",
+    "toolSources": "Sorgenti (contrib / non-free)",
+    "toolGpuDriver": "Driver GPU dedicato",
+    "driverVersionLabel": "Versione driver",
+    "sourcesTitle": "Sorgenti software APT e componenti",
+    "sourcesDescPrefix": "Attiva o disattiva i componenti dei repository Debian (",
+    "sourcesDescSuffix": ") e aggiorna gli elenchi dei pacchetti.",
+    "saveAndRefreshApt": "Salva e aggiorna APT"
   }
 }

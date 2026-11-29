@@ -4,3 +4,14 @@
 - Auto-recorded environment probe after clean distro test.
 ---
 
+#package: libwebkitgtk-6.0-4
+- date: 2026-11-29 | app_version: 1.0.0
+- probe: os_id=ubuntu | in_container=false | pkexec=true
+- Binary fails to start on clean Ubuntu 20.04.6 LTS with missing shared library libwebkitgtk-6.0.so.4, and package libwebkitgtk-6.0-4 is not available in Ubuntu 20.04 repositories.
+---
+
+#package: libwebkitgtk-6.0-4
+- date: 2026-11-29 | app_version: 1.0.0
+- probe: os_id=ubuntu | in_container=false | pkexec=true
+- Binary is available on Ubuntu 24.04.5 LTS, but requires installing the libwebkitgtk-6.0-4 package (providing libwebkitgtk-6.0.so.4) before running.
+---

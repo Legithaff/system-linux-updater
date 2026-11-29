@@ -5,6 +5,7 @@ dev
 devbug
 verify
 legacy-connector
+MOJA_SCIAGAWKA.txt
 
 # Build / cache directories
 build/
