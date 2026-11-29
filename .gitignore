@@ -18,3 +18,4 @@ tmp/
 # Local runtime config copies (keep examples/distro.example.json)
 distro.json
 config.json
+plugins/debian/updates.json
