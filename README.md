@@ -1,15 +1,15 @@
 # System L-Updater
 
-[![Release](https://img.shields.io/github/v/release/eThaffu/system-linux-updater?label=release)](https://github.com/eThaffu/system-linux-updater/releases)
-[![Platform](https://img.shields.io/badge/platform-linux%20amd64-blue)](https://github.com/eThaffu/system-linux-updater/releases)
-[![License](https://img.shields.io/github/license/eThaffu/system-linux-updater)](LICENSE)
-[![Arch Linux](https://img.shields.io/badge/Arch%20Linux-rolling%20100%25%20tested-2ea44f)](https://github.com/eThaffu/system-linux-updater)
+[![Release](https://img.shields.io/github/v/release/Legithaff/system-linux-updater?label=release)](https://github.com/Legithaff/system-linux-updater//releases)
+[![Platform](https://img.shields.io/badge/platform-linux%20amd64-blue)](https://github.com/Legithaff/system-linux-updater//releases)
+[![License](https://img.shields.io/github/license/Legithaff/system-linux-updater)](LICENSE)
+[![Arch Linux](https://img.shields.io/badge/Arch%20Linux-rolling%20100%25%20tested-2ea44f)](https://github.com/Legithaff/system-linux-updater/)
 
-[![Debian](https://img.shields.io/badge/Debian-12%20bookworm%20~25%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
-[![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04.5%20LTS%20Noble%20Numbat%20~40%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
+[![Debian](https://img.shields.io/badge/Debian-12%20bookworm%20~25%25-lightgrey)](https://github.com/Legithaff/system-linux-updater/)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04.5%20LTS%20Noble%20Numbat%20~40%25-lightgrey)](https://github.com/Legithaff/system-linux-updater/)
 
-[![Fedora](https://img.shields.io/badge/Fedora-45%20Forty%20Five%20container%20~30%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
-[![openSUSE Tumbleweed](https://img.shields.io/badge/openSUSE%20Tumbleweed-20261126%20~30%25-lightgrey)](https://github.com/eThaffu/system-linux-updater)
+[![Fedora](https://img.shields.io/badge/Fedora-45%20Forty%20Five%20container%20~30%25-lightgrey)](https://github.com/Legithaff/system-linux-updater/)
+[![openSUSE Tumbleweed](https://img.shields.io/badge/openSUSE%20Tumbleweed-20261126%20~30%25-lightgrey)](https://github.com/Legithaff/system-linux-updater/)
 
 
 
@@ -46,7 +46,7 @@ Full support in the current release (`1.0.0`) is **not guaranteed** across all L
 
 ## Downloads & Documentation
 
-- Download release archives and binaries from [GitHub Releases](https://github.com/eThaffu/system-linux-updater/releases).
+- Download release archives and binaries from [GitHub Releases](https://github.com/Legithaff/system-linux-updater//releases).
 - Developer workflow: [docs/developer_guide.md](docs/developer_guide.md)
 - Verification checks: [docs/verification_guide.md](docs/verification_guide.md)
 
@@ -59,10 +59,10 @@ Full support in the current release (`1.0.0`) is **not guaranteed** across all L
 
 ### 1. Download release archive or build from source
 
-Recommended for most users (no Go compiler required): download `system-linux-updater_1.0.0_linux_amd64.tar.gz` (or the latest `linux_amd64.tar.gz`) and `SHA256SUMS` from [GitHub Releases](https://github.com/eThaffu/system-linux-updater/releases/latest), verify the archive, extract it, and install the binary:
+Recommended for most users (no Go compiler required): download `system-linux-updater_1.0.0_linux_amd64.tar.gz` (or the latest `linux_amd64.tar.gz`) and `SHA256SUMS` from [GitHub Releases](https://github.com/Legithaff/system-linux-updater//releases/latest), verify the archive, extract it, and install the binary:
 
 ```bash
-LATEST_URL=$(curl -s https://api.github.com/repos/eThaffu/system-linux-updater/releases/latest \
+LATEST_URL=$(curl -s https://api.github.com/repos/Legithaff/system-linux-updater/releases/latest \
   | grep -oE 'https://[^"]+linux_amd64\.tar\.gz' | head -n 1)
 curl -fL "$LATEST_URL" -o system-linux-updater_linux_amd64.tar.gz
 tar -xzf system-linux-updater_linux_amd64.tar.gz
@@ -72,8 +72,8 @@ sudo cp system-linux-updater /usr/local/bin/system-linux-updater
 If you prefer standalone binaries directly from GitHub Releases instead of the .tar.gz bundle:
 
 ```bash
-curl -fL https://github.com/eThaffu/system-linux-updater/releases/latest/download/system-linux-updater-linux-amd64 -o system-linux-updater
-curl -fL https://github.com/eThaffu/system-linux-updater/releases/latest/download/system-linux-updater-verify-linux-amd64 -o system-linux-updater-verify
+curl -fL https://github.com/Legithaff/system-linux-updater//releases/latest/download/system-linux-updater-linux-amd64 -o system-linux-updater
+curl -fL https://github.com/Legithaff/system-linux-updater//releases/latest/download/system-linux-updater-verify-linux-amd64 -o system-linux-updater-verify
 chmod +x system-linux-updater system-linux-updater-verify
 sudo cp system-linux-updater /usr/local/bin/system-linux-updater
 ```
@@ -81,7 +81,7 @@ sudo cp system-linux-updater /usr/local/bin/system-linux-updater
 If you have Go installed (along with the required GTK 4.10+ and WebKitGTK 6.0 development/runtime packages) and want to build from source:
 
 ```bash
-git clone https://github.com/eThaffu/system-linux-updater.git
+git clone https://github.com/Legithaff/system-linux-updater/.git
 cd system-linux-updater
 go build -o system-linux-updater .
 sudo cp system-linux-updater /usr/local/bin/system-linux-updater
