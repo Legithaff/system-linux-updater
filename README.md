@@ -1,7 +1,7 @@
 # System L-Updater
 
-[![Release](https://img.shields.io/github/v/release/Legithaff/system-linux-updater?label=release)](https://github.com/Legithaff/system-linux-updater//releases)
-[![Platform](https://img.shields.io/badge/platform-linux%20amd64-blue)](https://github.com/Legithaff/system-linux-updater//releases)
+[![Release](https://img.shields.io/github/v/release/Legithaff/system-linux-updater?label=release)](https://github.com/Legithaff/system-linux-updater/releases)
+[![Platform](https://img.shields.io/badge/platform-linux%20amd64-blue)](https://github.com/Legithaff/system-linux-updater/releases)
 [![License](https://img.shields.io/github/license/Legithaff/system-linux-updater)](LICENSE)
 [![Arch Linux](https://img.shields.io/badge/Arch%20Linux-rolling%20100%25%20tested-2ea44f)](https://github.com/Legithaff/system-linux-updater/)
 
@@ -59,7 +59,7 @@ Full support in the current release (`1.0.0`) is **not guaranteed** across all L
 
 ### 1. Download release archive or build from source
 
-Recommended for most users (no Go compiler required): download `system-linux-updater_1.0.0_linux_amd64.tar.gz` (or the latest `linux_amd64.tar.gz`) and `SHA256SUMS` from [GitHub Releases](https://github.com/Legithaff/system-linux-updater//releases/latest), verify the archive, extract it, and install the binary:
+Recommended for most users (no Go compiler required): download `system-linux-updater_1.0.0_linux_amd64.tar.gz` (or the latest `linux_amd64.tar.gz`) and `SHA256SUMS` from [GitHub Releases](https://github.com/Legithaff/system-linux-updater/releases/latest), verify the archive, extract it, and install the binary:
 
 ```bash
 LATEST_URL=$(curl -s https://api.github.com/repos/Legithaff/system-linux-updater/releases/latest \
@@ -72,8 +72,8 @@ sudo cp system-linux-updater /usr/local/bin/system-linux-updater
 If you prefer standalone binaries directly from GitHub Releases instead of the .tar.gz bundle:
 
 ```bash
-curl -fL https://github.com/Legithaff/system-linux-updater//releases/latest/download/system-linux-updater-linux-amd64 -o system-linux-updater
-curl -fL https://github.com/Legithaff/system-linux-updater//releases/latest/download/system-linux-updater-verify-linux-amd64 -o system-linux-updater-verify
+curl -fL https://github.com/Legithaff/system-linux-updater/releases/latest/download/system-linux-updater-linux-amd64 -o system-linux-updater
+curl -fL https://github.com/Legithaff/system-linux-updater/releases/latest/download/system-linux-updater-verify-linux-amd64 -o system-linux-updater-verify
 chmod +x system-linux-updater system-linux-updater-verify
 sudo cp system-linux-updater /usr/local/bin/system-linux-updater
 ```
