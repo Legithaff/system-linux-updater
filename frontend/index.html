@@ -260,6 +260,53 @@
       </div>
     </div>
 
+    <!-- Collapsible embedded terminal / live output -->
+  <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl">
+    <div class="card-body p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs uppercase tracking-wider font-semibold opacity-70" x-text="t('terminalTitle')"></span>
+          <span class="badge badge-neutral badge-xs font-mono" x-show="running">TTY / LIVE</span>
+          <span class="badge badge-success badge-sm" x-show="termCopiedNotice" x-text="t('copied')"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-xs btn-outline"
+            style="cursor: pointer;"
+            @click="copyTerminalLogs()"
+            x-text="t('copyLogs')"
+          ></button>
+          <button
+            type="button"
+            class="btn btn-xs btn-outline"
+            style="cursor: pointer;"
+            @click="terminalExpanded = !terminalExpanded"
+            x-text="terminalExpanded ? t('collapseLogs') : t('expandLogs')"
+          ></button>
+          <button
+            type="button"
+            class="btn btn-xs btn-ghost"
+            style="cursor: pointer;"
+            @click="logEntries = []"
+            x-text="t('clearLogs')"
+          ></button>
+        </div>
+      </div>
+
+      <div
+        id="embeddedTerminalBox"
+        class="bg-neutral text-neutral-content rounded-xl p-3 mt-3 text-xs font-mono overflow-y-auto space-y-1 border border-base-300/40"
+        style="max-height: 220px; height: 220px; overflow-y: auto;"
+        x-show="terminalExpanded"
+      >
+        <div class="opacity-60 font-sans" x-show="logEntries.length === 0" x-text="t('ready')"></div>
+        <template x-for="(entry, idx) in logEntries.slice(-120)" :key="'term-' + idx">
+          <div class="leading-relaxed whitespace-pre-wrap break-all" x-text="entry.text"></div>
+        </template>
+      </div>
+    </div>
+  </div>
 
     <div class="card bg-base-100 shadow border border-base-300/60 rounded-2xl">
       <div class="card-body p-4">
@@ -359,7 +406,7 @@
   </script>
 
   <script>
-    const GITHUB_URL = 'https://github.com/eThaffu/system-linux-updater';
+    const GITHUB_URL = 'https://github.com/Legithaff/system-linux-updater';
 
     function updaterApp() {
       return {
@@ -372,6 +419,8 @@
         keepSnapshots: 3,
         snapshots: { tool: '', installed: false, configured: false, device: '' },
         capabilities: { hasYay: false, hasFlatpak: true },
+        termCopiedNotice: false,
+        terminalExpanded: false,
         distro: {
           distroId: '',
           family: '',
@@ -525,6 +574,20 @@
             this.pushLog('[ERROR] ' + err);
           } finally {
             this.refreshingMirrors = false;
+          }
+        },
+
+        async copyTerminalLogs() {
+          const text = this.logEntries.slice(-120).map((e) => e.text).join('\n');
+          if (!text) return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            }
+            this.termCopiedNotice = true;
+            setTimeout(() => { this.termCopiedNotice = false; }, 2000);
+          } catch (err) {
+            this.pushLog('[ERROR] ' + err);
           }
         },
 
@@ -705,8 +768,14 @@
           if (!item) return;
           this.logEntries.push(item);
           this.$nextTick(() => {
-            const box = document.getElementById('logBox');
-            if (box) box.scrollTop = box.scrollHeight;
+            if (this.logsExpanded) {
+              const box = document.getElementById('logBox');
+              if (box) box.scrollTop = box.scrollHeight;
+            }
+            if (this.terminalExpanded) {
+              const termBox = document.getElementById('embeddedTerminalBox');
+              if (termBox) termBox.scrollTop = termBox.scrollHeight;
+            }
           });
         },
 
@@ -795,6 +864,11 @@
 
           window.wailsBridge.on('update:checked', (ev) => {
             const res = ev?.data ?? ev;
+            if (!res || !res.hasUpdates) {
+              this.proposedUpdates = [];
+              this.selectedPackage = null;
+              return;
+            }
             this.applyCheckResult(res);
           });
         },

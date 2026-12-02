@@ -195,7 +195,7 @@ func (a *App) emitLog(line string) {
 		lower := strings.ToLower(trimmed)
 		if strings.Contains(lower, "error") || strings.Contains(lower, "fail") || strings.Contains(lower, "błąd") {
 			a.logger.WriteEvent("ERROR", trimmed)
-		} else if strings.HasPrefix(trimmed, "===") || strings.HasPrefix(trimmed, "✓") || strings.HasPrefix(trimmed, "🔐") {
+		} else if strings.HasPrefix(trimmed, "[STEP:") || strings.HasPrefix(trimmed, "===") || strings.HasPrefix(trimmed, "✓") || strings.HasPrefix(trimmed, "🔐") {
 			a.logger.WriteEvent("INFO", trimmed)
 		}
 	}
@@ -524,6 +524,9 @@ func (a *App) RunUpdate() error {
 
 	if !lastCheck.HasUpdates {
 		a.emitLog("✓ System and applications are fully up to date.")
+		if a.wailsApp != nil {
+			a.wailsApp.Event.Emit("update:checked", &updater.CheckResult{})
+		}
 		a.emitProgress(100, 4, "System is fully up to date.", false, true)
 		a.notifyKDE(config.AppName, "System is fully up to date.")
 		return nil
@@ -569,6 +572,9 @@ func (a *App) RunUpdate() error {
 	a.mu.Unlock()
 
 	a.emitLog("✓ Update completed successfully.")
+	if a.wailsApp != nil {
+		a.wailsApp.Event.Emit("update:checked", &updater.CheckResult{})
+	}
 	a.emitProgress(100, 4, "System is fully up to date.", false, true)
 	a.notifyKDE(config.AppName, "Update completed successfully. System is fully up to date.")
 	return nil
@@ -598,7 +604,16 @@ func frontendHandler() http.Handler {
 			return
 		}
 
-		// 1. Główny widok nakładki pluginu dla strony głównej
+		if path == "/wails/custom.js" {
+			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			if data, err := os.ReadFile(filepath.Join("frontend", "assets", "custom.js")); err == nil {
+				_, _ = w.Write(data)
+				return
+			}
+			_, _ = w.Write([]byte("// custom.js placeholder\n"))
+			return
+		}
+
 		if path == "/" || path == "" || (!strings.Contains(path, ".") && !strings.HasSuffix(path, "/")) {
 			if activePlugin != nil && activePlugin.Dir != "" {
 				entryName := activePlugin.EntryHTML
@@ -623,14 +638,14 @@ func frontendHandler() http.Handler {
 			return
 		}
 
-		// 2. Jeśli plik istnieje we wbudowanym frontendzie (np. /assets/app.css, /assets/i18n.json), podaj go stamtąd
+
 		cleanRel := strings.TrimPrefix(path, "/")
 		if _, err := fs.Stat(subFS, cleanRel); err == nil {
 			fileServer.ServeHTTP(w, r)
 			return
 		}
 
-		// 3. W przeciwnym razie spróbuj pobrać plik z katalogu aktywnego pluginu (np. /updates.json)
+
 		if activePlugin != nil && activePlugin.Dir != "" {
 			pluginFile := filepath.Join(activePlugin.Dir, filepath.FromSlash(cleanRel))
 			if absPluginDir, err1 := filepath.Abs(activePlugin.Dir); err1 == nil {

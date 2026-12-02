@@ -351,6 +351,33 @@ func detectCritical(officialLines []string) []string {
 	return found
 }
 
+func resolveAskpass() string {
+	if existing := strings.TrimSpace(os.Getenv("SUDO_ASKPASS")); existing != "" {
+		return existing
+	}
+	if p, err := exec.LookPath("ksshaskpass"); err == nil {
+		return p
+	}
+	if p, err := exec.LookPath("lxqt-openssh-askpass"); err == nil {
+		return p
+	}
+	if kdialog, err := exec.LookPath("kdialog"); err == nil {
+		tmp := "/tmp/system-linux-updater-askpass.sh"
+		script := fmt.Sprintf("#!/bin/sh\n%s --password \"Authentication required\"\n", kdialog)
+		if os.WriteFile(tmp, []byte(script), 0o700) == nil {
+			return tmp
+		}
+	}
+	if zenity, err := exec.LookPath("zenity"); err == nil {
+		tmp := "/tmp/system-linux-updater-askpass.sh"
+		script := fmt.Sprintf("#!/bin/sh\n%s --password --title=\"Authentication required\"\n", zenity)
+		if os.WriteFile(tmp, []byte(script), 0o700) == nil {
+			return tmp
+		}
+	}
+	return ""
+}
+
 func getLines(name string, args ...string) []string {
 	if _, err := exec.LookPath(name); err != nil {
 		return nil
@@ -371,7 +398,11 @@ func getLines(name string, args ...string) []string {
 }
 
 func runStreaming(cmd *exec.Cmd, onLog func(string)) error {
-	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
+	env := append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
+	if askpass := resolveAskpass(); askpass != "" {
+		env = append(env, "SUDO_ASKPASS="+askpass)
+	}
+	cmd.Env = env
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -386,7 +417,10 @@ func runStreaming(cmd *exec.Cmd, onLog func(string)) error {
 	scanner := bufio.NewScanner(stdout)
 	for scanner.Scan() {
 		if onLog != nil {
-			onLog(scanner.Text())
+			clean := strings.TrimSpace(stripANSI(scanner.Text()))
+			if clean != "" {
+				onLog(clean)
+			}
 		}
 	}
 
@@ -395,4 +429,28 @@ func runStreaming(cmd *exec.Cmd, onLog func(string)) error {
 	}
 
 	return cmd.Wait()
+}
+
+func stripANSI(s string) string {
+	s = strings.ReplaceAll(s, "\r", "")
+	var b strings.Builder
+	b.Grow(len(s))
+
+	for i := 0; i < len(s); i++ {
+		if s[i] == 0x1b {
+			if i+1 < len(s) && s[i+1] == '[' {
+				j := i + 2
+				for j < len(s) && (s[j] < 0x40 || s[j] > 0x7e) {
+					j++
+				}
+				if j < len(s) {
+					i = j
+					continue
+				}
+			}
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
