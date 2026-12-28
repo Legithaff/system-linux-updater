@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "beercss": "^5.0.3",
+    "beercss": "^5.0.4",
     "material-dynamic-colors": "^1.2.0"
   }
 }
